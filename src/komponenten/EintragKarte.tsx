@@ -7,6 +7,7 @@ import { setzeEin } from '../lib/diktattext';
 import type { Einstellungen } from '../lib/einstellungen';
 import { aufnahmeort, aufnahmetag } from '../lib/unterschrift';
 import { BildAnzeige } from './BildAnzeige';
+import { Dialog } from './Dialog';
 import { Kamera } from './Kamera';
 import { IconBild, IconKamera, IconMikrofon, IconPapierkorb } from './Icons';
 import { useDiktat } from './useDiktat';
@@ -15,6 +16,12 @@ import { useDiktat } from './useDiktat';
 // Chrome stattdessen die normale Dateiauswahl, die das unveränderte Foto liefert.
 const BILDARTEN = /Android/.test(navigator.userAgent) ? 'image/*,application/octet-stream' : 'image/*';
 
+/** Vom Kommando angestoßene Handlung. Jedes Objekt wird genau einmal ausgeführt. */
+export interface Auftrag {
+  eintragId: string;
+  art: 'diktat' | 'bild' | 'kamera';
+}
+
 interface Props {
   db: Datenbank;
   eintrag: Eintrag;
@@ -22,17 +29,19 @@ interface Props {
   fokus: boolean;
   /** Aus der Suche geöffnet: hinscrollen und kurz hervorheben. */
   gesucht: boolean;
+  auftrag: Auftrag | null;
   onAendern: (neu: Parameters<typeof geaendert>[1]) => void;
   onBild: (datei: Blob, ebenAufgenommen: boolean, standort?: Promise<Position>) => Promise<void>;
   onBildOeffnen: (id: string) => void;
   onLoeschen: () => void;
 }
 
-export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
+export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftrag, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
   const feld = useRef<HTMLTextAreaElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const kamera = useRef<HTMLInputElement>(null);
   const [kameraOffen, setKameraOffen] = useState(false);
+  const [bildwahl, setBildwahl] = useState(false);
   const [offen, setOffen] = useState(0);
   const [meldung, setMeldung] = useState('');
   const bilder = eintrag.bilder ?? [];
@@ -95,6 +104,17 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, onAen
   useEffect(() => {
     if (gesucht) karte.current!.scrollIntoView({ block: 'start' });
   }, [gesucht]);
+
+  const erledigt = useRef<Auftrag | null>(null);
+  useEffect(() => {
+    if (!auftrag || erledigt.current === auftrag) return;
+    erledigt.current = auftrag;
+    karte.current!.scrollIntoView({ block: 'start' });
+    if (auftrag.art === 'diktat') diktiere();
+    else if (auftrag.art === 'kamera' && navigator.mediaDevices) setKameraOffen(true);
+    // Galerie und Kamera-App öffnet der Browser nur nach einem Antippen.
+    else setBildwahl(true);
+  });
 
   const nimmBilder = async (dateien: Blob[], ebenAufgenommen: boolean, standort?: Promise<Position>) => {
     if (!dateien.length) return;
@@ -202,6 +222,33 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, onAen
       </div>
       <input ref={galerie} type="file" accept={BILDARTEN} multiple hidden data-testid="galerie" onChange={(ev) => ausEingabe(ev.target)} />
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden data-testid="kamera" onChange={(ev) => ausEingabe(ev.target)} />
+      {bildwahl && (
+        <Dialog titel="Bild hinzufügen" onZu={() => setBildwahl(false)}>
+          <h2>Bild hinzufügen</h2>
+          <button
+            className="knopf gross"
+            onClick={() => {
+              setBildwahl(false);
+              galerie.current!.click();
+            }}
+          >
+            <IconBild /> Aus der Galerie
+          </button>
+          <button
+            className="knopf gross nurhandy"
+            onClick={() => {
+              setBildwahl(false);
+              if (navigator.mediaDevices) setKameraOffen(true);
+              else kamera.current!.click();
+            }}
+          >
+            <IconKamera /> Mit der Kamera
+          </button>
+          <button className="knopf leise" onClick={() => setBildwahl(false)}>
+            Abbrechen
+          </button>
+        </Dialog>
+      )}
       {kameraOffen && (
         <Kamera
           onFoto={(foto, standort) => {

@@ -14,6 +14,8 @@ interface Props {
   heute: Tag;
   sprache: string;
   ladeAlle: () => Promise<Eintrag[]>;
+  /** Per Kommando geöffnet: Die Tastatur soll die Treffer nicht verdecken. */
+  ohneTastatur: boolean;
   onAnfrage: (a: string) => void;
   onWahl: (e: Eintrag) => void;
   onZu: () => void;
@@ -21,7 +23,7 @@ interface Props {
 
 const SEITE = 50;
 
-export function Suche({ db, anfrage, heute, sprache, ladeAlle, onAnfrage, onWahl, onZu }: Props) {
+export function Suche({ db, anfrage, heute, sprache, ladeAlle, ohneTastatur, onAnfrage, onWahl, onZu }: Props) {
   const [index, setIndex] = useState<Suchindex | null>(null);
   const [anzahl, setAnzahl] = useState(SEITE);
   const feld = useRef<HTMLInputElement>(null);
@@ -30,7 +32,7 @@ export function Suche({ db, anfrage, heute, sprache, ladeAlle, onAnfrage, onWahl
   useEffect(() => {
     let da = true;
     void ladeAlle().then((e) => da && setIndex(baueIndex(e)));
-    feld.current!.select();
+    if (!ohneTastatur) feld.current!.select();
     return () => {
       da = false;
     };
@@ -102,7 +104,7 @@ export function Suche({ db, anfrage, heute, sprache, ladeAlle, onAnfrage, onWahl
             placeholder={zuhoeren.hoert ? 'Ich höre zu …' : 'Was suchst du?'}
             enterKeyHint="search"
             autoComplete="off"
-            autoFocus
+            autoFocus={!ohneTastatur}
             value={anfrage}
             onChange={(ev) => {
               zuhoeren.brichAb();

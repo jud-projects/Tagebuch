@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Dialog } from './Dialog';
 
 interface Props {
   titel: string;
-  text: string;
+  text: ReactNode;
   ja: string;
   nein: string;
   onJa: () => void;
@@ -13,7 +14,7 @@ export function Bestaetigung({ titel, text, ja, nein, onJa, onNein }: Props) {
   return (
     <Dialog titel={titel} onZu={onNein}>
       <h2>{titel}</h2>
-      <p>{text}</p>
+      <div>{text}</div>
       <div className="dialogknoepfe">
         <button className="knopf" onClick={onNein} autoFocus>
           {nein}

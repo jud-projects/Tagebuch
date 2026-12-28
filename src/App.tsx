@@ -5,14 +5,17 @@ import { bereiteBildVor } from './daten/bilder';
 import { geaendert, istLeer, neuerEintrag, sortiert, type BildVerweis, type Eintrag } from './daten/typen';
 import { Bildansicht } from './komponenten/Bildansicht';
 import { Bestaetigung } from './komponenten/Bestaetigung';
-import { EintragKarte } from './komponenten/EintragKarte';
-import { IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
+import { EintragKarte, type Auftrag } from './komponenten/EintragKarte';
+import { Kommandofenster } from './komponenten/Kommandofenster';
+import { Dialog } from './komponenten/Dialog';
+import { IconBefehl, IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
 import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
 import { Suche } from './komponenten/Suche';
 import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
+import type { Kommando } from './lib/kommandos';
 import { ortsname } from './lib/orte';
 
 const STATUSTEXT = {
@@ -22,6 +25,11 @@ const STATUSTEXT = {
 };
 
 type Inhalt = { tag: Tag; eintraege: Eintrag[] } | null;
+
+const anfangVon = (e: Eintrag): string => {
+  const text = e.text.trim().replace(/\s+/g, ' ');
+  return text ? (text.length > 80 ? `${text.slice(0, 80)} …` : text) : 'Eintrag ohne Text';
+};
 
 interface Props {
   db: Datenbank;
@@ -51,6 +59,14 @@ export function App({ db, autosave, kanal }: Props) {
   const [sucheOffen, setSucheOffen] = useState(false);
   // Bleibt erhalten, damit man nach einem Treffer zur Trefferliste zurückkehren kann.
   const [anfrage, setAnfrage] = useState('');
+  const [sucheOhneTastatur, setSucheOhneTastatur] = useState(false);
+  const [kommando, setKommando] = useState<'hoeren' | 'hilfe' | null>(null);
+  const [meldung, setMeldung] = useState<{ text: string } | null>(null);
+  const kurzmeldung = useRef<HTMLParagraphElement>(null);
+  const [auftrag, setAuftrag] = useState<Auftrag | null>(null);
+  const [loeschwahl, setLoeschwahl] = useState(false);
+  /** Wird ausgeführt, sobald die Einträge dieses Tages geladen sind. */
+  const [vorhaben, setVorhaben] = useState<{ tag: Tag; art: Auftrag['art'] } | null>(null);
   const status = useSyncExternalStore(autosave.beobachte, () => autosave.status);
   const aktuellerTag = useRef(tag);
   aktuellerTag.current = tag;
@@ -106,6 +122,8 @@ export function App({ db, autosave, kanal }: Props) {
   const gehe = (ziel: Tag, eintragId: string | null = null) => {
     setFokus(null);
     setGesucht(eintragId);
+    setAuftrag(null); // sonst liefe er bei der Rückkehr zu diesem Tag noch einmal
+    setVorhaben(null);
     setTag(ziel);
   };
 
@@ -172,6 +190,72 @@ export function App({ db, autosave, kanal }: Props) {
     setFokus(e.id);
   };
 
+  const fuehreAus = (k: Kommando) => {
+    setKommando(null);
+    const zeige = (ziel: Tag) => {
+      const nah = relativ(ziel, bezug);
+      setMeldung({ text: nah ?? `${wochentag(ziel)}, ${datumLang(ziel)}` });
+      gehe(ziel);
+    };
+    switch (k.art) {
+      case 'neu': {
+        const ziel = k.tag ?? tag;
+        setMeldung({ text: 'Neuer Eintrag' });
+        if (ziel !== tag) gehe(ziel);
+        return setVorhaben({ tag: ziel, art: 'diktat' });
+      }
+      case 'bild':
+        setMeldung({ text: k.kamera ? 'Foto machen' : 'Bild hinzufügen' });
+        return setVorhaben({ tag, art: k.kamera ? 'kamera' : 'bild' });
+      case 'tag':
+        return zeige(k.tag);
+      case 'naechster':
+        return zeige(verschiebe(tag, 1));
+      case 'vorheriger':
+        return zeige(verschiebe(tag, -1));
+      case 'kalender':
+        setMeldung({ text: 'Kalender' });
+        return setKalenderOffen(true);
+      case 'suche':
+        setMeldung({ text: `Suche nach „${k.text}“` });
+        setAnfrage(k.text);
+        setSucheOhneTastatur(true);
+        return setSucheOffen(true);
+      case 'hilfe':
+        return setKommando('hilfe');
+      case 'loeschen': {
+        const da = inhaltRef.current?.tag === tag ? inhaltRef.current.eintraege.filter((e) => !istLeer(e)) : [];
+        if (!da.length) return setMeldung({ text: 'An diesem Tag gibt es keinen Eintrag zum Löschen.' });
+        setMeldung({ text: 'Eintrag löschen' });
+        return da.length === 1 ? setZuLoeschen(da[0]) : setLoeschwahl(true);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!vorhaben || inhalt?.tag !== vorhaben.tag) return;
+    setVorhaben(null);
+    const da = inhalt.eintraege;
+    // Diktat beginnt in einem neuen Eintrag, ein Bild kommt zum letzten vorhandenen.
+    let ziel = vorhaben.art === 'diktat' ? da.find(istLeer) : da.at(-1);
+    if (!ziel) {
+      ziel = neuerEintrag(vorhaben.tag);
+      const neu = ziel;
+      setInhalt((i) => i && { ...i, eintraege: [...i.eintraege, neu] });
+    }
+    setFokus(null);
+    setAuftrag({ eintragId: ziel.id, art: vorhaben.art });
+  }, [vorhaben, inhalt, setInhalt]);
+
+  useEffect(() => {
+    if (!meldung) return;
+    // Neu einblenden, damit die Meldung auch über einem gerade geöffneten Fenster liegt.
+    if (kurzmeldung.current!.matches(':popover-open')) kurzmeldung.current!.hidePopover();
+    kurzmeldung.current!.showPopover();
+    const uhr = setTimeout(() => setMeldung(null), 3000);
+    return () => clearTimeout(uhr);
+  }, [meldung]);
+
   const loesche = async () => {
     const e = zuLoeschen!;
     setZuLoeschen(null);
@@ -227,6 +311,7 @@ export function App({ db, autosave, kanal }: Props) {
             einstellungen={einstellungen}
             fokus={fokus === e.id}
             gesucht={gesucht === e.id}
+            auftrag={auftrag?.eintragId === e.id ? auftrag : null}
             onAendern={(neu) => aendere(e.id, neu)}
             onBild={(datei, eben, standort) => fuegeBildHinzu(e, datei, eben, standort)}
             onBildOeffnen={(bildId) => setOffenesBild({ eintragId: e.id, bildId })}
@@ -239,8 +324,14 @@ export function App({ db, autosave, kanal }: Props) {
         <button className="knopf" onClick={() => setKalenderOffen(true)}>
           <IconKalender /> Kalender
         </button>
-        <button className="knopf" onClick={() => setSucheOffen(true)}>
+        <button className="knopf" onClick={() => {
+            setSucheOhneTastatur(false);
+            setSucheOffen(true);
+          }}>
           <IconSuche /> Suche
+        </button>
+        <button className="knopf befehl" onClick={() => setKommando('hoeren')}>
+          <IconBefehl /> Kommando
         </button>
         <button className="knopf haupt" onClick={legeAn} disabled={!eintraege}>
           <IconPlus /> Neuer Eintrag
@@ -273,10 +364,46 @@ export function App({ db, autosave, kanal }: Props) {
           onZu={() => setOffenesBild(null)}
         />
       )}
+      {meldung && (
+        <p className="kurzmeldung" role="status" aria-label="Kommando erkannt" popover="manual" ref={kurzmeldung}>
+          {meldung.text}
+        </p>
+      )}
+      {kommando && (
+        <Kommandofenster
+          key={kommando}
+          heute={bezug}
+          sprache={einstellungen.sprache}
+          nurHilfe={kommando === 'hilfe'}
+          onKommando={fuehreAus}
+          onZu={() => setKommando(null)}
+        />
+      )}
+      {loeschwahl && (
+        <Dialog titel="Welchen Eintrag löschen?" onZu={() => setLoeschwahl(false)}>
+          <h2>Welchen Eintrag löschen?</h2>
+          {eintraege?.filter((e) => !istLeer(e)).map((e) => (
+            <button
+              key={e.id}
+              className="knopf auswahl"
+              onClick={() => {
+                setLoeschwahl(false);
+                setZuLoeschen(e);
+              }}
+            >
+              <strong>{e.uhrzeit}</strong> <span>{anfangVon(e)}</span>
+            </button>
+          ))}
+          <button className="knopf leise" onClick={() => setLoeschwahl(false)}>
+            Abbrechen
+          </button>
+        </Dialog>
+      )}
       {sucheOffen && (
         <Suche
           db={db}
           anfrage={anfrage}
+          ohneTastatur={sucheOhneTastatur}
           heute={bezug}
           sprache={einstellungen.sprache}
           ladeAlle={async () => {
@@ -304,7 +431,14 @@ export function App({ db, autosave, kanal }: Props) {
       {zuLoeschen && (
         <Bestaetigung
           titel="Eintrag löschen?"
-          text={`Der Eintrag wird ${zuLoeschen.bilder?.length ? 'mit seinen Bildern ' : ''}endgültig gelöscht und kann nicht zurückgeholt werden.`}
+          text={
+            <>
+              <p className="zitat">
+                {zuLoeschen.uhrzeit} · {anfangVon(zuLoeschen)}
+              </p>
+              <p>Der Eintrag wird {zuLoeschen.bilder?.length ? 'mit seinen Bildern ' : ''}endgültig gelöscht und kann nicht zurückgeholt werden.</p>
+            </>
+          }
           ja="Ja, löschen"
           nein="Behalten"
           onJa={() => void loesche()}

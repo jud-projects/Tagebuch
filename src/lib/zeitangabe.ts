@@ -18,6 +18,16 @@ const MONAT: Record<string, number> = {
 const WOCHENTAG: Record<string, number> = {
   montag: 1, dienstag: 2, mittwoch: 3, donnerstag: 4, freitag: 5, samstag: 6, sonnabend: 6, sonntag: 0,
 };
+/** "ersten" bis "einunddreissigsten". */
+const ORDNUNG: Record<string, number> = {};
+'ersten zweiten dritten vierten fuenften sechsten siebten achten neunten zehnten elften zwoelften dreizehnten vierzehnten fuenfzehnten sechzehnten siebzehnten achtzehnten neunzehnten zwanzigsten'
+  .split(' ')
+  .forEach((o, i) => (ORDNUNG[o] = i + 1));
+'einund zweiund dreiund vierund fuenfund sechsund siebenund achtund neunund'.split(' ').forEach((o, i) => (ORDNUNG[`${o}zwanzigsten`] = 21 + i));
+ORDNUNG.dreissigsten = 30;
+ORDNUNG.einunddreissigsten = 31;
+const tagzahl = (x: string): number | null => (/^\d{1,2}$/.test(x) ? Number(x) : Object.hasOwn(ORDNUNG, x) ? ORDNUNG[x] : null);
+
 const VORWORT = new Set('im in am an vom von den dem der das aus ueber zu waehrend um'.split(' '));
 
 const zwei = (n: number) => String(n).padStart(2, '0');
@@ -137,9 +147,9 @@ function kern(w: string[], i: number, heute: Tag): Zeitfund | null {
   }
 
   const punkte = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2}))?$/.exec(x);
-  const mitMonat = /^\d{1,2}$/.test(x) && Object.hasOwn(MONAT, w[i + 1] ?? '');
+  const mitMonat = tagzahl(x) !== null && Object.hasOwn(MONAT, w[i + 1] ?? '');
   if (punkte || mitMonat) {
-    const t = Number(punkte ? punkte[1] : x);
+    const t = punkte ? Number(punkte[1]) : tagzahl(x)!;
     const m = punkte ? Number(punkte[2]) : MONAT[w[i + 1]];
     let ende = i + (punkte ? 1 : 2);
     let jahr = punkte?.[3] ? Number(punkte[3]) + (punkte[3].length === 2 ? 2000 : 0) : null;

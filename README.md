@@ -5,7 +5,7 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat, Suche und die Veröffentlichung**.
+> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos und die Veröffentlichung**.
 > Einträge liegen im Moment **nur auf dem jeweiligen Gerät**. Werden die Browserdaten gelöscht oder geht das Handy
 > verloren, sind sie weg. Bitte vorerst nur zum Ausprobieren verwenden.
 
