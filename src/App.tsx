@@ -103,15 +103,14 @@ export function App({ db, autosave, kanal }: Props) {
   };
 
   /** Wirft einen Fehler, wenn das Bild nicht lesbar ist oder nicht gespeichert werden kann. */
-  const fuegeBildHinzu = async (ausgang: Eintrag, datei: Blob) => {
-    const bild = await bereiteBildVor(datei, ausgang.id);
+  const fuegeBildHinzu = async (ausgang: Eintrag, datei: Blob, ebenAufgenommen: boolean) => {
+    const { bild, verweis } = await bereiteBildVor(datei, ausgang.id, ebenAufgenommen);
     await db.speichereBild(bild);
     // Inzwischen kann weitergeschrieben, der Tag gewechselt oder der Eintrag gelöscht worden sein.
     const gespeichert = await autosave.stand(ausgang.id);
     const e = inhaltRef.current?.eintraege.find((x) => x.id === ausgang.id) ?? gespeichert ?? ausgang;
     if (gespeichert?.geloescht) return db.loescheBild(bild.id);
-    const { id, breite, hoehe } = bild;
-    uebernimm(geaendert(e, { bilder: [...(e.bilder ?? []), { id, breite, hoehe }] }));
+    uebernimm(geaendert(e, { bilder: [...(e.bilder ?? []), verweis] }));
   };
 
   const loescheBild = async (eintrag: Eintrag, bildId: string) => {
@@ -182,7 +181,7 @@ export function App({ db, autosave, kanal }: Props) {
             eintrag={e}
             fokus={fokus === e.id}
             onAendern={(neu) => aendere(e.id, neu)}
-            onBild={(datei) => fuegeBildHinzu(e, datei)}
+            onBild={(datei, eben) => fuegeBildHinzu(e, datei, eben)}
             onBildOeffnen={(bildId) => setOffenesBild({ eintragId: e.id, bildId })}
             onLoeschen={() => setZuLoeschen(e)}
           />
@@ -222,6 +221,9 @@ export function App({ db, autosave, kanal }: Props) {
           bilder={bildEintrag.bilder}
           bildId={offenesBild.bildId}
           onWechsel={(bildId) => setOffenesBild({ ...offenesBild, bildId })}
+          onOrt={(bildId, ort) =>
+            aendere(bildEintrag.id, { bilder: bildEintrag.bilder!.map((b) => (b.id === bildId ? { ...b, ort } : b)) })
+          }
           onLoeschen={(bildId) => void loescheBild(bildEintrag, bildId)}
           onZu={() => setOffenesBild(null)}
         />

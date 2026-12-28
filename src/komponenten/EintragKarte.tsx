@@ -2,15 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BildNichtLesbar } from '../daten/bilder';
 import type { Datenbank } from '../daten/datenbank';
 import type { geaendert, Eintrag } from '../daten/typen';
+import { aufnahmeort, aufnahmetag } from '../lib/unterschrift';
 import { BildAnzeige } from './BildAnzeige';
 import { IconBild, IconKamera, IconPapierkorb } from './Icons';
+
+// Androids Fotoauswahl entfernt den Aufnahmeort. Mit einem zusätzlichen allgemeinen Dateityp öffnet
+// Chrome stattdessen die normale Dateiauswahl, die das unveränderte Foto liefert.
+const BILDARTEN = /Android/.test(navigator.userAgent) ? 'image/*,application/octet-stream' : 'image/*';
 
 interface Props {
   db: Datenbank;
   eintrag: Eintrag;
   fokus: boolean;
   onAendern: (neu: Parameters<typeof geaendert>[1]) => void;
-  onBild: (datei: Blob) => Promise<void>;
+  onBild: (datei: Blob, ebenAufgenommen: boolean) => Promise<void>;
   onBildOeffnen: (id: string) => void;
   onLoeschen: () => void;
 }
@@ -52,7 +57,7 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
     // Nacheinander, weil große Fotos beim Verkleinern viel Arbeitsspeicher brauchen.
     for (const datei of dateien) {
       try {
-        await onBild(datei);
+        await onBild(datei, eingabe === kamera.current);
       } catch (fehler) {
         if (fehler instanceof BildNichtLesbar) unlesbar++;
         else nichtGespeichert++;
@@ -89,9 +94,17 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
       {bilder.length > 0 && (
         <div className="bilder">
           {bilder.map((b, i) => (
-            <button key={b.id} onClick={() => onBildOeffnen(b.id)} aria-label={`Bild ${i + 1} von ${bilder.length} öffnen`}>
-              <BildAnzeige db={db} id={b.id} art="vorschau" text="" />
-            </button>
+            <figure key={b.id}>
+              <button onClick={() => onBildOeffnen(b.id)} aria-label={`Bild ${i + 1} von ${bilder.length} öffnen`}>
+                <BildAnzeige db={db} id={b.id} art="vorschau" text="" />
+              </button>
+              {(aufnahmetag(b) || aufnahmeort(b)) && (
+                <figcaption>
+                  {aufnahmeort(b) && <span className="ort">{aufnahmeort(b)}</span>}
+                  {aufnahmetag(b) && <span>{aufnahmetag(b)}</span>}
+                </figcaption>
+              )}
+            </figure>
           ))}
         </div>
       )}
@@ -113,7 +126,7 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
           <IconKamera /> Kamera
         </button>
       </div>
-      <input ref={galerie} type="file" accept="image/*" multiple hidden data-testid="galerie" onChange={(ev) => void nimmBilder(ev.target)} />
+      <input ref={galerie} type="file" accept={BILDARTEN} multiple hidden data-testid="galerie" onChange={(ev) => void nimmBilder(ev.target)} />
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden data-testid="kamera" onChange={(ev) => void nimmBilder(ev.target)} />
     </article>
   );

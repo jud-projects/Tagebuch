@@ -114,8 +114,12 @@ dialog::backdrop { background: rgb(25 15 18 / 0.55); }
 .startfehler { max-width: 30rem; margin: 20vh auto 0; }
 .startfehler .haupt { flex: none; }
 
-.bilder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.8rem 0.6rem 0 0; }
-.bilder button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 0.9rem; overflow: hidden; background: var(--sanft); }
+.bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.8rem 0.6rem; margin: 0.8rem 0.6rem 0 0; }
+.bilder figure { margin: 0; min-width: 0; }
+.bilder figcaption { margin-top: 0.3rem; font-size: 0.85rem; line-height: 1.35; color: var(--leise); overflow-wrap: anywhere; }
+.bilder figcaption span { display: block; }
+.bilder .ort { color: var(--text); }
+.bilder button { width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0.9rem; overflow: hidden; background: var(--sanft); }
 .bilder img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bildfehlt { display: block; padding: 0.4rem; font-size: 0.8rem; color: var(--leise); }
 .bildknoepfe { display: flex; gap: 0.6rem; margin: 0.9rem 0.6rem 0 0; }
@@ -129,5 +133,9 @@ dialog::backdrop { background: rgb(25 15 18 / 0.55); }
 .bildkopf, .bildfuss { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; }
 .bildfuss { justify-content: center; gap: 2rem; padding-bottom: calc(0.8rem + env(safe-area-inset-bottom)); }
 .bildansicht .bildkopf .rund, .bildansicht .bildfuss .rund { background: #3a2c32; color: #f1e7e2; }
+.unterschrift { padding: 0.6rem 1rem 0.8rem; text-align: center; font-family: var(--buch); }
+.unterschrift input { width: min(100%, 26rem); min-height: 3rem; border: 0; border-bottom: 1px solid #6b565e; background: none; text-align: center; font-size: 1.1rem; }
+.unterschrift p { margin-top: 0.4rem; font-size: 0.95rem; color: #cbbabf; }
+.unterschrift ::placeholder { color: #a8949b; }
 .bildflaeche { flex: 1; min-height: 0; display: grid; place-items: center; }
 .bildflaeche img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }

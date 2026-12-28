@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Datenbank } from '../daten/datenbank';
 import type { BildVerweis } from '../daten/typen';
+import { aufnahmeort, aufnahmezeit } from '../lib/unterschrift';
 import { Bestaetigung } from './Bestaetigung';
 import { BildAnzeige } from './BildAnzeige';
 import { Dialog } from './Dialog';
@@ -11,13 +12,14 @@ interface Props {
   bilder: BildVerweis[];
   bildId: string;
   onWechsel: (id: string) => void;
+  onOrt: (id: string, ort: string) => void;
   onLoeschen: (id: string) => void;
   onZu: () => void;
 }
 
 const WISCHWEG = 50;
 
-export function Bildansicht({ db, bilder, bildId, onWechsel, onLoeschen, onZu }: Props) {
+export function Bildansicht({ db, bilder, bildId, onWechsel, onOrt, onLoeschen, onZu }: Props) {
   const [frage, setFrage] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const i = Math.max(0, bilder.findIndex((b) => b.id === bildId));
@@ -53,6 +55,18 @@ export function Bildansicht({ db, bilder, bildId, onWechsel, onLoeschen, onZu }:
         }}
       >
         <BildAnzeige db={db} id={bilder[i].id} art="daten" text={`Bild ${i + 1} von ${bilder.length}`} />
+      </div>
+      <div className="unterschrift">
+        <input
+          type="text"
+          aria-label="Aufnahmeort"
+          placeholder="Ort ergänzen …"
+          enterKeyHint="done"
+          value={aufnahmeort(bilder[i])}
+          onChange={(ev) => onOrt(bilder[i].id, ev.target.value)}
+          onKeyDown={(ev) => ev.key === 'Enter' && ev.currentTarget.blur()}
+        />
+        {aufnahmezeit(bilder[i]) && <p>{aufnahmezeit(bilder[i])}</p>}
       </div>
       {bilder.length > 1 && (
         <div className="bildfuss">

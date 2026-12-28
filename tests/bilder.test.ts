@@ -6,7 +6,7 @@ import { Datenbank } from '../src/daten/datenbank';
 import { geaendert, istLeer, neuerEintrag, type Bild } from '../src/daten/typen';
 
 const bildFuer = (eintragId: string): Bild => ({
-  id: crypto.randomUUID(), eintragId, breite: 10, hoehe: 5, daten: new Blob(['gross']), vorschau: new Blob(['klein']),
+  id: crypto.randomUUID(), eintragId, daten: new Blob(['gross']), vorschau: new Blob(['klein']),
 });
 
 describe('Bilder', () => {

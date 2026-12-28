@@ -25,7 +25,8 @@ ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings
 
 ## Datenschutz
 
-- Beim Hinzufügen verkleinert die App Bilder und entfernt Kameradaten wie den Aufnahmeort.
+- Aufnahmeort und Aufnahmezeit eines Fotos stehen als Bildunterschrift im Tagebuch. Den Ortsnamen sucht die App auf
+  dem Gerät, die Position wird an keinen Dienst geschickt.
 - Keine Werbung, keine Analyse-Dienste, kein Tracking.
 - Dieses Repository ist öffentlich. **Niemals** echte Einträge, Exporte oder persönliche Angaben hochladen.
 - Unter demselben GitHub-Konto keine fremden Web-Apps veröffentlichen: Alle Seiten eines Kontos teilen sich den
@@ -42,3 +43,10 @@ npm test        # Tests für Daten und Speichern
 npx playwright install chromium
 npm run e2e     # Tests im Browser mit Handygröße
 ```
+
+Die Ortsliste `public/orte.txt` entsteht mit `python3 skripte/orte.py <Download-Ordner>`.
+
+## Quellen
+
+Ortsnamen: [GeoNames](https://www.geonames.org), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+gekürzt und umgeformt.

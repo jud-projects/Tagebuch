@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mitKameradaten } from '../tests/hilfen/kameradaten';
 
 /** Malt ein Testbild im Browser, damit keine echten Fotos im Repository liegen. */
 async function malBild(page: Page, breite: number, hoehe: number, farbe = '#37a') {
@@ -12,18 +13,6 @@ async function malBild(page: Page, breite: number, hoehe: number, farbe = '#37a'
     return c.toDataURL('image/jpeg').split(',')[1];
   }, [breite, hoehe, farbe]);
   return { name: 'bild.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
-}
-
-/** Ergänzt Kameradaten: "um 90 Grad gedreht" (Ausrichtung 6). */
-function mitKameradaten(jpeg: Buffer) {
-  const exif = Buffer.concat([
-    Buffer.from('Exif\0\0', 'latin1'),
-    Buffer.from('4d4d002a00000008', 'hex'),
-    Buffer.from('0001' + '0112' + '0003' + '00000001' + '00060000' + '00000000', 'hex'),
-  ]);
-  const laenge = Buffer.alloc(2);
-  laenge.writeUInt16BE(exif.length + 2);
-  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from('ffe1', 'hex'), laenge, exif, jpeg.subarray(2)]);
 }
 
 const gespeicherteBilder = (page: Page) =>
@@ -64,7 +53,7 @@ test('Bilder ohne Text: verkleinert, nach Neuladen da, im Kalender markiert', as
 
 test('Kamerabild wird richtig gedreht und verliert die Kameradaten', async ({ page }) => {
   const bild = await malBild(page, 300, 100);
-  const buffer = mitKameradaten(bild.buffer);
+  const buffer = mitKameradaten(bild.buffer, { ausrichtung: 6 });
   expect(buffer.includes('Exif')).toBe(true);
   await page.getByTestId('kamera').setInputFiles({ ...bild, buffer });
   await expect(page.locator('.bilder img')).toHaveCount(1);
@@ -120,4 +109,34 @@ test('Tageswechsel während der Bildverarbeitung', async ({ page }) => {
   await expect.poll(async () => (await gespeicherteBilder(page)).length).toBe(2);
   await page.getByRole('button', { name: 'Nächster Tag' }).click();
   await expect(page.locator('.bilder img')).toHaveCount(2);
+});
+
+test('Aufnahmeort und Datum als Bildunterschrift, ohne fremde Server', async ({ page }) => {
+  const fremd: string[] = [];
+  page.on('request', (r) => new URL(r.url()).hostname !== 'localhost' && !r.url().startsWith('blob:') && fremd.push(r.url()));
+  const bild = await malBild(page, 400, 300);
+  const buffer = mitKameradaten(bild.buffer, { zeit: '2025:03:12 14:32:10', lat: [47, 48, 0, 'N'], lon: [13, 2, 40, 'E'] });
+  await page.getByTestId('galerie').setInputFiles([{ ...bild, buffer }, await malBild(page, 300, 300)]);
+  await expect(page.locator('.bilder img')).toHaveCount(2);
+  // Das zweite Bild hat keine Kameradaten und bekommt keine erfundene Unterschrift.
+  await expect(page.locator('figcaption')).toHaveText(['Salzburg12. März 2025']);
+  expect((await gespeicherteBilder(page)).every((b) => !b.exif)).toBe(true);
+
+  await page.getByRole('button', { name: 'Bild 1 von 2 öffnen' }).click();
+  await expect(page.getByText('12. März 2025, 14:32 Uhr')).toBeVisible();
+  await page.getByLabel('Aufnahmeort').fill('Mirabellgarten');
+  await page.reload();
+  await expect(page.locator('figcaption')).toHaveText(['Mirabellgarten12. März 2025']);
+  expect(fremd).toEqual([]);
+});
+
+test('Ort von Hand ergänzen, wenn das Foto keinen enthält', async ({ page }) => {
+  await page.getByTestId('kamera').setInputFiles(await malBild(page, 300, 300));
+  await page.getByRole('button', { name: 'Bild 1 von 1 öffnen' }).click();
+  await expect(page.getByLabel('Aufnahmeort')).toHaveValue('');
+  // Eben mit der Kamera aufgenommen: Das Datum steht auch ohne Kameradaten fest.
+  await expect(page.locator('.unterschrift p')).toContainText('Uhr');
+  await page.getByLabel('Aufnahmeort').fill('Zuhause');
+  await page.getByRole('button', { name: 'Bild schließen' }).click();
+  await expect(page.locator('figcaption .ort')).toHaveText('Zuhause');
 });

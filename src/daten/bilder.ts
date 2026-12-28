@@ -1,4 +1,7 @@
-import type { Bild } from './typen';
+import { tagVon, uhrzeitVon } from '../lib/datum';
+import { liesKameradaten } from '../lib/kameradaten';
+import { ortsname } from '../lib/orte';
+import type { Bild, BildVerweis } from './typen';
 
 export const MAX_SEITE = 2000;
 const MAX_VORSCHAU = 480;
@@ -27,8 +30,18 @@ async function alsJpeg(quelle: ImageBitmap, max: number, qualitaet: number) {
   return { daten, breite, hoehe };
 }
 
-/** Verkleinert ein Bild und dreht es richtig. Kameradaten wie der Aufnahmeort gehen dabei absichtlich nicht mit. */
-export async function bereiteBildVor(datei: Blob, eintragId: string): Promise<Bild> {
+/** Exif steht am Dateianfang, das ganze Foto muss dafür nicht gelesen werden. */
+const KOPF = 256 * 1024;
+
+/**
+ * Verkleinert ein Bild und dreht es richtig. Aufnahmezeit und Aufnahmeort kommen in den
+ * Verweis (für die Bildunterschrift), die Bilddatei selbst enthält sie nicht mehr.
+ */
+export async function bereiteBildVor(
+  datei: Blob,
+  eintragId: string,
+  ebenAufgenommen: boolean,
+): Promise<{ bild: Bild; verweis: BildVerweis }> {
   let quelle: ImageBitmap;
   try {
     quelle = await createImageBitmap(datei, { imageOrientation: 'from-image' });
@@ -38,7 +51,17 @@ export async function bereiteBildVor(datei: Blob, eintragId: string): Promise<Bi
   try {
     const gross = await alsJpeg(quelle, MAX_SEITE, 0.85);
     const klein = await alsJpeg(quelle, MAX_VORSCHAU, 0.8);
-    return { id: crypto.randomUUID(), eintragId, ...gross, vorschau: klein.daten };
+    const kamera = liesKameradaten(await datei.slice(0, KOPF).arrayBuffer());
+    if (ebenAufgenommen && !kamera.aufgenommen) {
+      const jetzt = new Date();
+      kamera.aufgenommen = `${tagVon(jetzt)}T${uhrzeitVon(jetzt)}`;
+    }
+    const ort = kamera.position && (await ortsname(kamera.position));
+    const id = crypto.randomUUID();
+    return {
+      bild: { id, eintragId, daten: gross.daten, vorschau: klein.daten },
+      verweis: { id, breite: gross.breite, hoehe: gross.hoehe, ...kamera, ...(ort && { ort }) },
+    };
   } finally {
     quelle.close();
   }

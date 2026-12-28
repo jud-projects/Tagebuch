@@ -1,13 +1,17 @@
 import { heute, uhrzeitVon, type Tag } from '../lib/datum';
+import type { Kameradaten } from '../lib/kameradaten';
 
 /** Verweis auf ein Bild. Die Bilddaten liegen getrennt und ändern sich nach dem Anlegen nie. */
-export interface BildVerweis {
+export interface BildVerweis extends Kameradaten {
   id: string;
   breite: number;
   hoehe: number;
+  /** Aufnahmeort für die Bildunterschrift, automatisch ermittelt oder von Hand geändert. */
+  ort?: string;
 }
 
-export interface Bild extends BildVerweis {
+export interface Bild {
+  id: string;
   eintragId: string;
   /** JPEG, längste Seite höchstens 2000 px. */
   daten: Blob;
