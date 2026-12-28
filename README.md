@@ -27,6 +27,7 @@ ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings
 
 - Aufnahmeort und Aufnahmezeit eines Fotos stehen als Bildunterschrift im Tagebuch. Den Ortsnamen sucht die App auf
   dem Gerät, die Position wird an keinen Dienst geschickt.
+- Die Kamera in der App notiert den Standort nur, wenn man das dort einschaltet.
 - Keine Werbung, keine Analyse-Dienste, kein Tracking.
 - Dieses Repository ist öffentlich. **Niemals** echte Einträge, Exporte oder persönliche Angaben hochladen.
 - Unter demselben GitHub-Konto keine fremden Web-Apps veröffentlichen: Alle Seiten eines Kontos teilen sich den

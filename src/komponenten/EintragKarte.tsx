@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BildNichtLesbar } from '../daten/bilder';
 import type { Datenbank } from '../daten/datenbank';
 import type { geaendert, Eintrag } from '../daten/typen';
+import type { Position } from '../lib/kameradaten';
 import { aufnahmeort, aufnahmetag } from '../lib/unterschrift';
 import { BildAnzeige } from './BildAnzeige';
+import { Kamera } from './Kamera';
 import { IconBild, IconKamera, IconPapierkorb } from './Icons';
 
 // Androids Fotoauswahl entfernt den Aufnahmeort. Mit einem zusätzlichen allgemeinen Dateityp öffnet
@@ -15,7 +17,7 @@ interface Props {
   eintrag: Eintrag;
   fokus: boolean;
   onAendern: (neu: Parameters<typeof geaendert>[1]) => void;
-  onBild: (datei: Blob, ebenAufgenommen: boolean) => Promise<void>;
+  onBild: (datei: Blob, ebenAufgenommen: boolean, standort?: Promise<Position>) => Promise<void>;
   onBildOeffnen: (id: string) => void;
   onLoeschen: () => void;
 }
@@ -24,6 +26,7 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
   const feld = useRef<HTMLTextAreaElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const kamera = useRef<HTMLInputElement>(null);
+  const [kameraOffen, setKameraOffen] = useState(false);
   const [offen, setOffen] = useState(0);
   const [meldung, setMeldung] = useState('');
   const bilder = eintrag.bilder ?? [];
@@ -46,9 +49,13 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
     feld.current!.scrollIntoView({ block: 'center' });
   }, [fokus]);
 
-  const nimmBilder = async (eingabe: HTMLInputElement) => {
+  const ausEingabe = (eingabe: HTMLInputElement) => {
     const dateien = [...(eingabe.files ?? [])];
     eingabe.value = ''; // damit dasselbe Bild noch einmal gewählt werden kann
+    void nimmBilder(dateien, eingabe === kamera.current);
+  };
+
+  const nimmBilder = async (dateien: Blob[], ebenAufgenommen: boolean, standort?: Promise<Position>) => {
     if (!dateien.length) return;
     setMeldung('');
     setOffen((n) => n + dateien.length);
@@ -57,7 +64,7 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
     // Nacheinander, weil große Fotos beim Verkleinern viel Arbeitsspeicher brauchen.
     for (const datei of dateien) {
       try {
-        await onBild(datei, eingabe === kamera.current);
+        await onBild(datei, ebenAufgenommen, standort);
       } catch (fehler) {
         if (fehler instanceof BildNichtLesbar) unlesbar++;
         else nichtGespeichert++;
@@ -122,12 +129,25 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
         <button className="knopf" onClick={() => galerie.current!.click()}>
           <IconBild /> Bilder
         </button>
-        <button className="knopf nurhandy" onClick={() => kamera.current!.click()}>
+        <button className="knopf nurhandy" onClick={() => (navigator.mediaDevices ? setKameraOffen(true) : kamera.current!.click())}>
           <IconKamera /> Kamera
         </button>
       </div>
-      <input ref={galerie} type="file" accept={BILDARTEN} multiple hidden data-testid="galerie" onChange={(ev) => void nimmBilder(ev.target)} />
-      <input ref={kamera} type="file" accept="image/*" capture="environment" hidden data-testid="kamera" onChange={(ev) => void nimmBilder(ev.target)} />
+      <input ref={galerie} type="file" accept={BILDARTEN} multiple hidden data-testid="galerie" onChange={(ev) => ausEingabe(ev.target)} />
+      <input ref={kamera} type="file" accept="image/*" capture="environment" hidden data-testid="kamera" onChange={(ev) => ausEingabe(ev.target)} />
+      {kameraOffen && (
+        <Kamera
+          onFoto={(foto, standort) => {
+            setKameraOffen(false);
+            void nimmBilder([foto], true, standort);
+          }}
+          onKameraApp={() => {
+            setKameraOffen(false);
+            kamera.current!.click();
+          }}
+          onZu={() => setKameraOffen(false)}
+        />
+      )}
     </article>
   );
 }

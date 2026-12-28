@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Autosave } from './daten/autosave';
 import type { Datenbank } from './daten/datenbank';
 import { bereiteBildVor } from './daten/bilder';
-import { geaendert, istLeer, neuerEintrag, sortiert, type Eintrag } from './daten/typen';
+import { geaendert, istLeer, neuerEintrag, sortiert, type BildVerweis, type Eintrag } from './daten/typen';
 import { Bildansicht } from './komponenten/Bildansicht';
 import { Bestaetigung } from './komponenten/Bestaetigung';
 import { EintragKarte } from './komponenten/EintragKarte';
 import { IconKalender, IconLinks, IconPlus, IconRechts } from './komponenten/Icons';
 import { Kalender } from './komponenten/Kalender';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
+import type { Position } from './lib/kameradaten';
+import { ortsname } from './lib/orte';
 
 const STATUSTEXT = {
   gespeichert: 'Auf diesem Gerät gespeichert',
@@ -102,15 +104,33 @@ export function App({ db, autosave, kanal }: Props) {
     if (e) uebernimm(geaendert(e, neu));
   };
 
+  /**
+   * Ändert die Bilder eines Eintrags auf dem neuesten Stand. Inzwischen kann weitergeschrieben, der Tag
+   * gewechselt oder der Eintrag gelöscht worden sein. Meldet false, wenn es den Eintrag nicht mehr gibt.
+   */
+  const aendereBilder = async (ausgang: Eintrag, fn: (alt: BildVerweis[]) => BildVerweis[]): Promise<boolean> => {
+    const gespeichert = await autosave.stand(ausgang.id);
+    if (gespeichert?.geloescht) return false;
+    const e = inhaltRef.current?.eintraege.find((x) => x.id === ausgang.id) ?? gespeichert ?? ausgang;
+    uebernimm(geaendert(e, { bilder: fn(e.bilder ?? []) }));
+    return true;
+  };
+
   /** Wirft einen Fehler, wenn das Bild nicht lesbar ist oder nicht gespeichert werden kann. */
-  const fuegeBildHinzu = async (ausgang: Eintrag, datei: Blob, ebenAufgenommen: boolean) => {
+  const fuegeBildHinzu = async (ausgang: Eintrag, datei: Blob, ebenAufgenommen: boolean, standort?: Promise<Position>) => {
     const { bild, verweis } = await bereiteBildVor(datei, ausgang.id, ebenAufgenommen);
     await db.speichereBild(bild);
-    // Inzwischen kann weitergeschrieben, der Tag gewechselt oder der Eintrag gelöscht worden sein.
-    const gespeichert = await autosave.stand(ausgang.id);
-    const e = inhaltRef.current?.eintraege.find((x) => x.id === ausgang.id) ?? gespeichert ?? ausgang;
-    if (gespeichert?.geloescht) return db.loescheBild(bild.id);
-    uebernimm(geaendert(e, { bilder: [...(e.bilder ?? []), verweis] }));
+    if (!(await aendereBilder(ausgang, (alt) => [...alt, verweis]))) return db.loescheBild(bild.id);
+    if (!standort || verweis.position) return;
+    // Das Foto ist schon sicher. Der Standort darf sich Zeit lassen oder ausbleiben.
+    void standort
+      .then(async (position) => {
+        const ort = await ortsname(position);
+        await aendereBilder(ausgang, (alt) =>
+          alt.map((b) => (b.id === bild.id ? { ...b, position, ...(ort && b.ort === undefined && { ort }) } : b)),
+        );
+      })
+      .catch(() => {});
   };
 
   const loescheBild = async (eintrag: Eintrag, bildId: string) => {
@@ -181,7 +201,7 @@ export function App({ db, autosave, kanal }: Props) {
             eintrag={e}
             fokus={fokus === e.id}
             onAendern={(neu) => aendere(e.id, neu)}
-            onBild={(datei, eben) => fuegeBildHinzu(e, datei, eben)}
+            onBild={(datei, eben, standort) => fuegeBildHinzu(e, datei, eben, standort)}
             onBildOeffnen={(bildId) => setOffenesBild({ eintragId: e.id, bildId })}
             onLoeschen={() => setZuLoeschen(e)}
           />
