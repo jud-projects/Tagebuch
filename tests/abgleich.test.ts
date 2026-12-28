@@ -166,9 +166,9 @@ describe('Abgleich', () => {
     expect(drive.von('bild')).toHaveLength(1);
   });
 
-  it('verliert auch bei gleichzeitigem Hochladen nichts', async () => {
+  it.each(Array.from({ length: Number(process.env.LAEUFE ?? 10) }, (_, i) => i + 1))('verliert auch bei gleichzeitigem Hochladen nichts (%i)', async (saat) => {
     const geraete = [await geraet(drive), await geraet(drive), await geraet(drive)];
-    let zufall = 7;
+    let zufall = saat * 7919;
     const wuerfle = (n: number) => (zufall = (zufall * 48271) % 2147483647) % n;
     const marken: string[] = [];
     for (let runde = 0; runde < 40; runde++) {
