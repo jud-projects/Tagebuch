@@ -4,6 +4,7 @@ import type { Einstellungen } from '../lib/einstellungen';
 
 interface Start {
   davor: string;
+  amZeilenende: boolean;
   einstellungen: Einstellungen;
   onText: (bisMarke: string) => void;
 }
@@ -13,7 +14,7 @@ export function useDiktat() {
   const [meldung, setMeldung] = useState('');
   const diktat = useRef<Diktat | null>(null);
 
-  const starte = useCallback(({ davor, einstellungen, onText }: Start) => {
+  const starte = useCallback(({ davor, amZeilenende, einstellungen, onText }: Start) => {
     diktat.current?.brichAb();
     setMeldung('');
     const erzeuge = holeErkenner();
@@ -21,9 +22,11 @@ export function useDiktat() {
     diktat.current = new Diktat({
       erzeuge,
       davor,
+      amZeilenende,
       onText,
       sprache: einstellungen.sprache,
       steuerwoerter: einstellungen.steuerwoerter,
+      automatisch: einstellungen.satzzeichen,
       android: /Android/.test(navigator.userAgent),
       istOnline: () => navigator.onLine,
       onPhase: (p, fehler) => {

@@ -32,11 +32,25 @@ export function Einstellungsseite({ werte, onAendern, onZu }: Props) {
         <label className="wahl">
           <input
             type="checkbox"
+            checked={werte.satzzeichen}
+            onChange={(ev) => onAendern({ ...werte, satzzeichen: ev.target.checked })}
+          />
+          <span>
+            Satzzeichen automatisch setzen
+            <small>
+              Nach einer Sprechpause kommt ein Punkt oder Fragezeichen, dazu einfache Kommas. Das stimmt nicht immer und lässt
+              sich danach ausbessern.
+            </small>
+          </span>
+        </label>
+        <label className="wahl">
+          <input
+            type="checkbox"
             checked={werte.steuerwoerter}
             onChange={(ev) => onAendern({ ...werte, steuerwoerter: ev.target.checked })}
           />
           <span>
-            Satzzeichen sprechen
+            Gesprochene Satzzeichen
             <small>
               „Punkt“, „Komma“, „Fragezeichen“, „Neue Zeile“, „Neuer Absatz“ und „Diktat beenden“ werden ausgeführt statt
               aufgeschrieben.

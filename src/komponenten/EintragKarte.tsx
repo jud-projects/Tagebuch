@@ -46,6 +46,7 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, onAendern, onB
     feld.current!.blur(); // Tastatur weg, damit der Text sichtbar bleibt
     diktat.starte({
       davor: text.slice(0, stelle),
+      amZeilenende: /^[ \t]*(\n|$)/.test(danach),
       einstellungen,
       onText: (bisMarke) => {
         const neu = setzeEin(bisMarke, danach);

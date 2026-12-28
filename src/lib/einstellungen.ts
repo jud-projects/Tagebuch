@@ -4,6 +4,7 @@ export type Sprache = keyof typeof SPRACHEN;
 export interface Einstellungen {
   sprache: Sprache;
   steuerwoerter: boolean;
+  satzzeichen: boolean;
 }
 
 const SCHLUESSEL = 'tagebuch.einstellungen';
@@ -20,6 +21,7 @@ export function ladeEinstellungen(): Einstellungen {
   return {
     sprache: istSprache(g.sprache) ? g.sprache : istSprache(navigator.language) ? navigator.language : 'de-DE',
     steuerwoerter: g.steuerwoerter ?? true,
+    satzzeichen: g.satzzeichen ?? true,
   };
 }
 

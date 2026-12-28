@@ -75,7 +75,7 @@ describe('Diktat', () => {
   let online: boolean;
   const neu = (o: Partial<ConstructorParameters<typeof Diktat>[0]> = {}) =>
     new Diktat({
-      erzeuge: () => new Attrappe(), sprache: 'de-AT', android: true, steuerwoerter: true, istOnline: () => online, davor: '',
+      erzeuge: () => new Attrappe(), sprache: 'de-AT', android: true, steuerwoerter: true, automatisch: false, amZeilenende: true, istOnline: () => online, davor: '',
       onText: (t) => (text = t), onPhase: (p, f) => phasen.push(f ? [p, f] : [p]), ...o,
     });
   const pause = () => { Attrappe.letzte.onend?.(); vi.advanceTimersByTime(200); };
@@ -197,5 +197,46 @@ describe('Diktat', () => {
     neu().starte();
     for (let i = 0; i < 40 && phasen.at(-1)![0] !== 'aus'; i++) { vi.advanceTimersByTime(6000); pause(); }
     expect(phasen.at(-1)).toEqual(['aus', 'stille']);
+  });
+
+  it('setzt Satzzeichen nach Pausen und am Ende', () => {
+    const d = neu({ automatisch: true });
+    d.starte();
+    Attrappe.letzte.sage('heute war es sehr schön');
+    vi.advanceTimersByTime(1600);
+    Attrappe.letzte.sage('heute war es sehr schön', true); // Bestätigung ohne neuen Text zählt nicht als Sprechen
+    pause();
+    Attrappe.letzte.sage('wir waren am See');
+    expect(text).toBe('Heute war es sehr schön. Wir waren am See');
+    vi.advanceTimersByTime(3000);
+    pause();
+    Attrappe.letzte.sage('weil die Sonne schien', true);
+    d.beende();
+    Attrappe.letzte.onend?.();
+    expect(text).toBe('Heute war es sehr schön. Wir waren am See, weil die Sonne schien.');
+  });
+
+  it('setzt kein Schlusszeichen beim Abbrechen oder mitten in einer Zeile', () => {
+    const a = neu({ automatisch: true });
+    a.starte();
+    Attrappe.letzte.sage('das ist ein Satz', true);
+    a.brichAb();
+    expect(text).toBe('Das ist ein Satz');
+    const b = neu({ automatisch: true, amZeilenende: false });
+    b.starte();
+    Attrappe.letzte.sage('das ist ein Satz', true);
+    b.beende();
+    Attrappe.letzte.onend?.();
+    expect(text).toBe('Das ist ein Satz');
+  });
+
+  it('erkennt am Computer Pausen innerhalb einer Sitzung', () => {
+    neu({ automatisch: true, android: false }).starte();
+    Attrappe.letzte.sage(['es war ein Tag']);
+    vi.advanceTimersByTime(500);
+    Attrappe.letzte.sage(['es war ein Tag', 'voller Freude']);
+    vi.advanceTimersByTime(2500);
+    Attrappe.letzte.sage(['es war ein Tag', 'voller Freude', 'dann kam Regen']);
+    expect(text).toBe('Es war ein Tag voller Freude. Dann kam Regen');
   });
 });

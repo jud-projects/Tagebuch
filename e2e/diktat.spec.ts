@@ -108,7 +108,7 @@ test('Einstellungen: Sprache und Steuerwörter wirken und bleiben', async ({ pag
   await mitErkennung(page);
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByLabel('Österreich').check();
-  await page.getByLabel('Satzzeichen sprechen').uncheck();
+  await page.getByLabel('Gesprochene Satzzeichen').uncheck();
   await expect(page.getByText('an Server von Google schicken')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
@@ -129,4 +129,28 @@ test('bei langem Text bleibt die neueste Zeile sichtbar', async ({ page }) => {
     document.querySelector('.diktatleiste')!.getBoundingClientRect().top - document.querySelector('.karte textarea')!.getBoundingClientRect().bottom);
   await expect.poll(abstand).toBeGreaterThanOrEqual(0);
   expect(await abstand()).toBeLessThan(200);
+});
+
+test('automatische Satzzeichen sind an und abschaltbar', async ({ page }) => {
+  await mitErkennung(page);
+  const diktiere = async (...saetze: string[]) => {
+    await page.getByRole('button', { name: 'Diktieren' }).click();
+    await expect(page.getByText('Ich höre zu …')).toBeVisible();
+    for (const [i, satz] of saetze.entries()) {
+      if (i) {
+        await page.waitForTimeout(1600);
+        await pause(page);
+      }
+      await sage(page, satz);
+    }
+    await page.getByRole('button', { name: 'Diktat beenden' }).click();
+    await expect(page.getByRole('button', { name: 'Diktat beenden' })).toHaveCount(0);
+  };
+  await diktiere('heute war ein langer Tag', 'wann haben wir endlich Urlaub');
+  await expect(feld(page)).toHaveValue('Heute war ein langer Tag. Wann haben wir endlich Urlaub?');
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByLabel('Satzzeichen automatisch setzen').uncheck();
+  await page.getByRole('button', { name: 'Einstellungen schließen' }).click();
+  await diktiere('ich freue mich schon');
+  await expect(feld(page)).toHaveValue('Heute war ein langer Tag. Wann haben wir endlich Urlaub? Ich freue mich schon');
 });

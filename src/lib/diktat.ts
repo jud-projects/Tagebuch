@@ -1,4 +1,5 @@
-import { fuegeAn, vereineErgebnisse, wandleSteuerwoerter } from './diktattext';
+import { vereineErgebnisse } from './diktattext';
+import { baueText, type Abschnitt } from './satzzeichen';
 
 /** Der genutzte Ausschnitt der Web Speech API. */
 export interface Erkenner {
@@ -40,6 +41,10 @@ interface Optionen {
   sprache: string;
   android: boolean;
   steuerwoerter: boolean;
+  /** Punkte, Fragezeichen und einfache Kommas selbst setzen. */
+  automatisch: boolean;
+  /** Hinter der Schreibmarke folgt in derselben Zeile nichts mehr. */
+  amZeilenende: boolean;
   istOnline: () => boolean;
   /** Text vor der Schreibmarke. */
   davor: string;
@@ -48,6 +53,8 @@ interface Optionen {
 }
 
 const NEUSTART = 100;
+/** So lange muss sich der Text nicht verändert haben, damit eine Pause als Satzende gelten kann. */
+const SPRECHPAUSE = 1500;
 const MAX_STILLE = 3 * 60_000;
 const MAX_LEERLAEUFE = 5;
 const WARTEN_AUF_ENDE = 2000;
@@ -57,8 +64,9 @@ const WARTEN_AUF_ENDE = 2000;
  * Sprechpause, deshalb beginnt hier sofort die nächste.
  */
 export class Diktat {
-  private fest: string;
-  private sitzung = '';
+  private fest: Abschnitt[] = [];
+  private sitzung: Abschnitt[] = [];
+  private letzteAenderung = 0;
   private erkenner: Erkenner | null = null;
   private laeuft = false;
   private phase: Phase = 'aus';
@@ -66,9 +74,7 @@ export class Diktat {
   private zuletztGehoert = 0;
   private uhr: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private o: Optionen) {
-    this.fest = o.davor;
-  }
+  constructor(private o: Optionen) {}
 
   /** Muss direkt aus einem Antippen heraus aufgerufen werden. */
   starte(): void {
@@ -83,10 +89,10 @@ export class Diktat {
   beende(): void {
     if (!this.laeuft) return;
     this.laeuft = false;
-    if (!this.erkenner) return this.schluss();
+    if (!this.erkenner) return this.fertig();
     this.setze('endet');
     clearTimeout(this.uhr);
-    this.uhr = setTimeout(() => this.schluss(), WARTEN_AUF_ENDE);
+    this.uhr = setTimeout(() => this.fertig(), WARTEN_AUF_ENDE);
     this.erkenner.stop();
   }
 
@@ -115,7 +121,8 @@ export class Diktat {
       this.zuletztGehoert = Date.now();
       const alle = Array.from(ev.results);
       // Immer aus allen Ergebnissen neu zusammensetzen, nie anhängen: So kann nichts doppelt landen.
-      this.sitzung = vereineErgebnisse(alle.map((e) => e[0]?.transcript ?? ''), this.o.android);
+      const texte = alle.map((e) => e[0]?.transcript.trim() ?? '');
+      this.uebernimm(this.o.android ? [vereineErgebnisse(texte, true)] : texte);
       const beenden = this.zeige();
       if (beenden && alle.at(-1)?.isFinal) this.beende();
     };
@@ -132,12 +139,12 @@ export class Diktat {
       this.erkenner = null;
       // Auch ein nur vorläufiges letztes Ergebnis behalten.
       const beenden = this.zeige();
-      this.fest = this.zusammen().text;
-      this.sitzung = '';
+      this.fest.push(...this.sitzung);
+      this.sitzung = [];
       if (fehler) return this.schluss(fehler);
-      if (!this.laeuft || beenden) return this.schluss();
+      if (!this.laeuft || beenden) return this.fertig();
       if (!this.o.istOnline()) return this.schluss('offline');
-      if (Date.now() - this.zuletztGehoert > MAX_STILLE) return this.schluss('stille');
+      if (Date.now() - this.zuletztGehoert > MAX_STILLE) return this.fertig('stille');
       this.leerlaeufe = !gehoert && Date.now() - beginn < 500 ? this.leerlaeufe + 1 : 0;
       if (this.leerlaeufe >= MAX_LEERLAEUFE) return this.schluss('dienst');
       this.uhr = setTimeout(() => this.neueSitzung(), NEUSTART * (1 + this.leerlaeufe * 3));
@@ -150,16 +157,26 @@ export class Diktat {
     }
   }
 
-  private zusammen(): { text: string; beenden: boolean } {
-    if (!this.o.steuerwoerter) return { text: fuegeAn(this.fest, this.sitzung), beenden: false };
-    const { text, beenden } = wandleSteuerwoerter(this.sitzung);
-    return { text: fuegeAn(this.fest, text), beenden };
+  private uebernimm(texte: string[]): void {
+    const jetzt = Date.now();
+    const vorher = this.sitzung;
+    this.sitzung = texte.map((roh, i) => ({ roh, pause: vorher[i]?.roh ? vorher[i].pause : jetzt - this.letzteAenderung >= SPRECHPAUSE }));
+    if (this.sitzung.length !== vorher.length || this.sitzung.some((a, i) => a.roh !== vorher[i].roh)) this.letzteAenderung = jetzt;
   }
 
-  private zeige(): boolean {
-    const { text, beenden } = this.zusammen();
-    this.o.onText(text);
+  private zeige(abschliessen = false): boolean {
+    const { steuerwoerter, automatisch, davor, onText } = this.o;
+    const abschnitte = [...this.fest, ...this.sitzung];
+    if (!abschnitte.length) return false;
+    const { text, beenden } = baueText(davor, abschnitte, { steuerwoerter, automatisch, abschliessen });
+    onText(text);
     return beenden;
+  }
+
+  /** Geregeltes Ende: Der letzte Satz bekommt noch sein Satzzeichen. */
+  private fertig(fehler?: Diktatfehler): void {
+    if (this.o.automatisch && this.o.amZeilenende) this.zeige(true);
+    this.schluss(fehler);
   }
 
   private schluss(fehler?: Diktatfehler): void {
