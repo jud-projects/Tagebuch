@@ -1,5 +1,7 @@
 import type { Eintrag } from '../daten/typen';
-import { verschiebe, type Tag } from './datum';
+import type { Tag } from './datum';
+import { abstandHoechstens, staemme } from './wortformen';
+import { liesZeit, zeitraumText, type Zeitraum } from './zeitangabe';
 
 const ERSATZ: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
 
@@ -21,30 +23,165 @@ export const begriffe = (anfrage: string): string[] => [
   ),
 ];
 
-export interface Suchindex {
+interface Zeile {
   eintrag: Eintrag;
   norm: string;
+}
+
+export interface Suchindex {
+  zeilen: Zeile[];
+  /** Jedes vorkommende Wort mit den Nummern seiner Einträge. */
+  woerter: Map<string, number[]>;
+  /** Erst bei der ersten Suche berechnet. */
+  staemme?: Map<string, string[]>;
 }
 
 const ortsnamen = (e: Eintrag): string[] => (e.bilder ?? []).map((b) => b.ort ?? '').filter(Boolean);
 
 /** Einmal vorbereitet, geht jede weitere Suche beim Tippen schnell. Neueste Einträge zuerst. */
-export function baueIndex(eintraege: Eintrag[]): Suchindex[] {
-  return [...eintraege]
+export function baueIndex(eintraege: Eintrag[]): Suchindex {
+  const woerter = new Map<string, number[]>();
+  const zeilen = [...eintraege]
     .sort((a, b) => b.tag.localeCompare(a.tag) || b.uhrzeit.localeCompare(a.uhrzeit) || b.erstellt.localeCompare(a.erstellt))
-    .map((eintrag) => ({ eintrag, norm: normiere([eintrag.text, ...ortsnamen(eintrag)].join('\n')) }));
+    .map((eintrag, nr) => {
+      const text = [eintrag.text, ...ortsnamen(eintrag)].join('\n');
+      for (const w of new Set(text.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u))) {
+        if (!w) continue;
+        const liste = woerter.get(w);
+        if (liste) liste.push(nr);
+        else woerter.set(w, [nr]);
+      }
+      return { eintrag, norm: normiere(text) };
+    });
+  return { zeilen, woerter };
 }
 
-/** Findet Einträge, in denen alle Wörter vorkommen, auch als Wortteil. */
-export function suche(index: Suchindex[], anfrage: string, zeitraum: { von?: Tag; bis?: Tag } = {}): Eintrag[] {
-  const alle = begriffe(anfrage);
-  if (!alle.length) return [];
-  let { von, bis } = zeitraum;
-  if (von && bis && von > bis) [von, bis] = [bis, von];
-  return index
-    .filter(({ eintrag, norm }) => (!von || eintrag.tag >= von) && (!bis || eintrag.tag <= bis) && alle.every((b) => norm.includes(b)))
-    .map((i) => i.eintrag);
+/** Wörter ohne eigene Aussage. Sie stören nur beim Verstehen, wörtlich gesucht wird trotzdem auch mit ihnen. */
+const FUELLWOERTER = new Set(
+  `der die das den dem des ein eine einen einem einer eines im in am an vom von zu zum zur aus mit bei beim auf fuer und oder um ueber
+   ich wir mir mich uns du er sie es man mein meine meinen meinem meiner unser unsere unseren
+   zeig zeige such suche suchen finde find finden nach bitte alle alles eintrag eintraege eintraegen tagebuch gib gibt
+   wo was wann wer wie habe hab haben hatte hatten war waren bin sind ist als wieder mal denen dass`.split(/\s+/),
+);
+const FOTO = /^(fotos?|photos?|bild|bilder|bildern|aufnahmen?)$/;
+
+export interface Verstanden {
+  begriffe: string[];
+  fotos?: boolean;
+  zeit?: Zeitraum;
 }
+
+/** Trennt "Fotos vom Haus letzten Sommer" in Fotofilter, Zeitraum und das eigentliche Suchwort. */
+export function verstehe(anfrage: string, heute: Tag): Verstanden {
+  const w = normiere(anfrage)
+    .split(/\s+/)
+    .map((x) => x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter(Boolean);
+  const v: Verstanden = { begriffe: [] };
+  for (let i = 0; i < w.length; ) {
+    const zeit = v.zeit ? null : liesZeit(w, i, heute);
+    if (zeit) {
+      v.zeit = { von: zeit.von, bis: zeit.bis };
+      i += zeit.laenge;
+    } else if (w[i] === 'ohne' && FOTO.test(w[i + 1] ?? '')) {
+      v.fotos = false;
+      i += 2;
+    } else if (FOTO.test(w[i])) {
+      v.fotos = true;
+      i++;
+    } else {
+      if (!FUELLWOERTER.has(w[i]) && !v.begriffe.includes(w[i])) v.begriffe.push(w[i]);
+      i++;
+    }
+  }
+  return v;
+}
+
+export interface Fund {
+  eintrag: Eintrag;
+  /** Was im Text hervorgehoben wird. */
+  marken: string[];
+}
+
+export interface Suchergebnis {
+  genau: Fund[];
+  aehnlich: Fund[];
+  /** Kurze Beschreibung, wenn mehr als bloße Wörter verstanden wurde. */
+  hinweis: string;
+  fotos: boolean;
+}
+
+/** Andere Formen eines Wortes ("Häuser" zu "Haus"), auch am Ende zusammengesetzter Wörter ("Hochhäuser"). */
+function verwandte(index: Suchindex, begriff: string): string[] {
+  if (begriff.length < 3) return [];
+  index.staemme ??= new Map([...index.woerter.keys()].map((w) => [w, staemme(w)]));
+  const gesucht = staemme(begriff);
+  const treffer: string[] = [];
+  for (const [wort, formen] of index.staemme) {
+    const passt = formen.some((f) =>
+      gesucht.some((g) => {
+        if (f === g) return true;
+        const rest = f.length - g.length;
+        // Der hintere Wortteil muss etwa so lang sein wie das Gesuchte, sonst fände "Garten" auch "Stuttgart".
+        return g[0] !== '#' && g.length >= 4 && rest >= 3 && f.endsWith(g) && wort.length - rest >= begriff.length - 1;
+      }),
+    );
+    if (passt) treffer.push(wort);
+  }
+  return treffer;
+}
+
+function vertippte(index: Suchindex, begriff: string): string[] {
+  if (begriff.length < 5) return [];
+  const max = begriff.length >= 9 ? 2 : 1;
+  return [...index.woerter.keys()].filter((w) => !/\d/.test(w) && abstandHoechstens(begriff, normiere(w), max));
+}
+
+export function suche(index: Suchindex, anfrage: string, heute: Tag): Suchergebnis {
+  const woertlich = begriffe(anfrage);
+  const v = verstehe(anfrage, heute);
+  const mitFilter = v.fotos !== undefined || !!v.zeit;
+  const ergebnis: Suchergebnis = { genau: [], aehnlich: [], hinweis: '', fotos: v.fotos === true };
+  if (!woertlich.length) return ergebnis;
+
+  if (mitFilter) {
+    ergebnis.hinweis = [
+      v.fotos === true ? 'Einträge mit Fotos' : v.fotos === false ? 'Einträge ohne Fotos' : '',
+      ...v.begriffe.map((b) => `„${originalwort(anfrage, b)}“`),
+      v.zeit ? zeitraumText(v.zeit) : '',
+    ].filter(Boolean).join(' · ');
+  }
+
+  // Zu jedem Begriff: welche Einträge ihn in anderer Form enthalten, und in welcher.
+  const andere = v.begriffe.map((b) => {
+    let formen = verwandte(index, b);
+    if (!formen.length && !index.zeilen.some((z) => z.norm.includes(b))) formen = vertippte(index, b);
+    const je = new Map<number, string[]>();
+    for (const f of formen) {
+      for (const nr of index.woerter.get(f)!) je.set(nr, [...(je.get(nr) ?? []), normiere(f)]);
+    }
+    return je;
+  });
+
+  index.zeilen.forEach(({ eintrag, norm }, nr) => {
+    const fotos = !!eintrag.bilder?.length;
+    const imFilter =
+      (v.fotos === undefined || v.fotos === fotos) && (!v.zeit || (eintrag.tag >= v.zeit.von && eintrag.tag <= v.zeit.bis));
+    const verstanden = imFilter && (mitFilter || v.begriffe.length > 0);
+    if (verstanden && v.begriffe.every((b) => norm.includes(b))) {
+      ergebnis.genau.push({ eintrag, marken: v.begriffe });
+    } else if (woertlich.every((b) => norm.includes(b))) {
+      // Die Eingabe wörtlich genommen: So geht nie ein Treffer verloren, weil etwas falsch verstanden wurde.
+      ergebnis.genau.push({ eintrag, marken: woertlich });
+    } else if (verstanden && v.begriffe.every((b, i) => norm.includes(b) || andere[i].has(nr))) {
+      ergebnis.aehnlich.push({ eintrag, marken: v.begriffe.flatMap((b, i) => [b, ...(andere[i].get(nr) ?? [])]) });
+    }
+  });
+  return ergebnis;
+}
+
+const originalwort = (anfrage: string, begriff: string): string =>
+  anfrage.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).find((w) => normiere(w) === begriff) ?? begriff;
 
 export interface Teil {
   text: string;
@@ -85,13 +222,13 @@ const DAVOR = 50;
 const LAENGE = 170;
 
 /** Kurzer Ausschnitt rund um den ersten Treffer. Steht er nur in einem Bildort, wird dieser gezeigt. */
-export function ausschnitt(e: Eintrag, anfrage: string): Teil[] {
-  const alle = begriffe(anfrage);
+export function ausschnitt(e: Eintrag, alle: string[]): Teil[] {
   const trifft = (s: string) => alle.some((b) => normiere(s).includes(b));
   if (!trifft(e.text)) {
     const ort = ortsnamen(e).find(trifft);
     if (ort) return [{ text: 'Foto: ', treffer: false }, ...markiere(ort, alle)];
   }
+  if (!e.text.trim()) return [{ text: ortsnamen(e)[0] ? `Foto: ${ortsnamen(e)[0]}` : 'Foto ohne Text', treffer: false }];
   const text = e.text.normalize('NFC').replace(/\s/g, ' ');
   const teile = markiere(text, alle);
   let erster = 0;
@@ -116,38 +253,4 @@ export function ausschnitt(e: Eintrag, anfrage: string): Teil[] {
   if (von > 0) ergebnis.unshift({ text: '… ', treffer: false });
   if (bis < text.length) ergebnis.push({ text: ' …', treffer: false });
   return ergebnis;
-}
-
-export const ZEITRAEUME = {
-  alles: 'Gesamte Zeit',
-  monat: 'Letzte 30 Tage',
-  jahr: 'Dieses Jahr',
-  vorjahr: 'Letztes Jahr',
-  eigen: 'Von … bis …',
-} as const;
-export type Zeitraumart = keyof typeof ZEITRAEUME;
-
-export interface Suchanfrage {
-  text: string;
-  art: Zeitraumart;
-  von: Tag | '';
-  bis: Tag | '';
-}
-
-export const LEERE_SUCHE: Suchanfrage = { text: '', art: 'alles', von: '', bis: '' };
-
-export function zeitraumVon(a: Suchanfrage, heute: Tag): { von?: Tag; bis?: Tag } {
-  const jahr = Number(heute.slice(0, 4));
-  switch (a.art) {
-    case 'monat':
-      return { von: verschiebe(heute, -30), bis: heute };
-    case 'jahr':
-      return { von: `${jahr}-01-01`, bis: `${jahr}-12-31` };
-    case 'vorjahr':
-      return { von: `${jahr - 1}-01-01`, bis: `${jahr - 1}-12-31` };
-    case 'eigen':
-      return { von: a.von || undefined, bis: a.bis || undefined };
-    default:
-      return {};
-  }
 }

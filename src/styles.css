@@ -191,9 +191,10 @@ main:has(.diktatleiste) { padding-bottom: 12rem; }
 .sprechen.an { background: var(--gefahr); color: var(--auf-gefahr); animation: atmen 1.4s ease-in-out infinite; }
 @keyframes atmen { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .sprechen.an { animation: none; } }
-.zeitraum, .vonbis label { display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; }
-.zeitraum select, .vonbis input { flex: 1; min-width: 0; min-height: 3rem; padding: 0 0.7rem; border: 1px solid var(--linie); border-radius: 0.8rem; background: var(--karte); }
-.vonbis { display: grid; gap: 0.5rem; }
+.verstanden { padding: 0.5rem 0.9rem; border-radius: 0.9rem; background: var(--sanft); font-size: 0.95rem; }
+.aehnlich { margin: 0.6rem 0 0; font-size: 1rem; color: var(--leise); }
+.treffer .trefferbilder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 0.6rem; }
+.trefferbilder img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.6rem; }
 .trefferzahl { font-size: 0.95rem; color: var(--leise); }
 .treffer { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
 .treffer button { width: 100%; padding: 0.9rem 1rem; border: 1px solid var(--linie); border-radius: 1.1rem; background: var(--karte); text-align: left; }

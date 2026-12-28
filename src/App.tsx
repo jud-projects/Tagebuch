@@ -14,7 +14,6 @@ import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
 import { ortsname } from './lib/orte';
-import { LEERE_SUCHE } from './lib/suche';
 
 const STATUSTEXT = {
   gespeichert: 'Auf diesem Gerät gespeichert',
@@ -51,7 +50,7 @@ export function App({ db, autosave, kanal }: Props) {
   const [gesucht, setGesucht] = useState<string | null>(null);
   const [sucheOffen, setSucheOffen] = useState(false);
   // Bleibt erhalten, damit man nach einem Treffer zur Trefferliste zurückkehren kann.
-  const [anfrage, setAnfrage] = useState(LEERE_SUCHE);
+  const [anfrage, setAnfrage] = useState('');
   const status = useSyncExternalStore(autosave.beobachte, () => autosave.status);
   const aktuellerTag = useRef(tag);
   aktuellerTag.current = tag;
@@ -276,6 +275,7 @@ export function App({ db, autosave, kanal }: Props) {
       )}
       {sucheOffen && (
         <Suche
+          db={db}
           anfrage={anfrage}
           heute={bezug}
           sprache={einstellungen.sprache}

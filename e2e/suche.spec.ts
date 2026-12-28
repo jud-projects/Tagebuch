@@ -49,14 +49,25 @@ test('Text und Sprache finden denselben Eintrag, Antippen öffnet den Tag', asyn
   await expect(treffer(page)).toHaveCount(1);
 });
 
-test('Zeitraum einschränken und nichts gefunden', async ({ page }) => {
-  await page.getByLabel('Suchwort', { exact: true }).fill('e');
-  await expect(page.getByRole('status', { name: 'Suchergebnis' })).toHaveText('2 Einträge gefunden');
-  await page.getByLabel('Zeitraum').selectOption('Von … bis …');
-  await page.getByLabel('Von', { exact: true }).fill('2026-12-28');
+test('versteht Zeit, Fotos und Wortformen ohne Einstellungen', async ({ page }) => {
+  const feld = page.getByLabel('Suchwort', { exact: true });
+  await expect(page.locator('dialog select')).toHaveCount(0);
+  await feld.fill('gestern');
+  await expect(page.locator('.verstanden')).toHaveText('27. Dezember 2026');
   await expect(treffer(page)).toHaveCount(1);
-  await page.getByLabel('Zeitraum').selectOption('Letztes Jahr');
+  await feld.fill('Straßen');
+  await expect(page.getByText('Ähnliche Treffer')).toBeVisible();
+  await expect(treffer(page).locator('mark')).toHaveText(['Straße']);
+  await feld.fill('Fotos');
   await expect(page.getByText('Dazu wurde nichts gefunden.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Suche schließen' }).click();
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 50; return c.toDataURL().split(',')[1]; });
+  await page.getByTestId('galerie').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('.bilder img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Suche' }).click();
+  await expect(treffer(page)).toHaveCount(1);
+  await expect(page.locator('.trefferbilder img')).toHaveCount(1);
 });
 
 test('gelöschte Einträge werden nicht gefunden', async ({ page }) => {
@@ -78,7 +89,6 @@ test('gesprochene Kommandos sind in der Suche nur Suchwörter', async ({ page })
 test('Suche passt auf schmale Handys', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.getByLabel('Suchwort', { exact: true }).fill('e');
-  await page.getByLabel('Zeitraum').selectOption('Von … bis …');
   await expect(treffer(page)).toHaveCount(2);
   expect(await page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
 });
