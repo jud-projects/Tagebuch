@@ -113,3 +113,21 @@ dialog::backdrop { background: rgb(25 15 18 / 0.55); }
 
 .startfehler { max-width: 30rem; margin: 20vh auto 0; }
 .startfehler .haupt { flex: none; }
+
+.bilder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.8rem 0.6rem 0 0; }
+.bilder button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 0.9rem; overflow: hidden; background: var(--sanft); }
+.bilder img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bildfehlt { display: block; padding: 0.4rem; font-size: 0.8rem; color: var(--leise); }
+.bildknoepfe { display: flex; gap: 0.6rem; margin: 0.9rem 0.6rem 0 0; }
+.bildknoepfe .knopf { min-height: 3rem; font-size: 0.95rem; }
+@media not (pointer: coarse) { .nurhandy { display: none; } }
+.hinweis { margin: 0.8rem 0.6rem 0 0; font-size: 0.95rem; color: var(--leise); }
+.warnung { color: var(--gefahr); }
+
+.bildansicht { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: #151012; color: #f1e7e2; }
+.bildansicht > .dialoginhalt { height: 100%; padding: 0; gap: 0; display: flex; flex-direction: column; }
+.bildkopf, .bildfuss { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; }
+.bildfuss { justify-content: center; gap: 2rem; padding-bottom: calc(0.8rem + env(safe-area-inset-bottom)); }
+.bildansicht .bildkopf .rund, .bildansicht .bildfuss .rund { background: #3a2c32; color: #f1e7e2; }
+.bildflaeche { flex: 1; min-height: 0; display: grid; place-items: center; }
+.bildflaeche img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }

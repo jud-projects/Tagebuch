@@ -8,7 +8,7 @@ import './styles.css';
 const wurzel = createRoot(document.getElementById('root')!);
 
 async function start() {
-  const db = await Datenbank.oeffne();
+  const db = await Datenbank.oeffne('tagebuch', () => location.reload());
   const kanal = new BroadcastChannel('tagebuch');
   const autosave = new Autosave(db, localStorage, (tag) => kanal.postMessage(tag));
   await autosave.stelleEntwuerfeWiederHer();

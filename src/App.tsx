@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Autosave } from './daten/autosave';
 import type { Datenbank } from './daten/datenbank';
-import { neuerEintrag, sortiert, type Eintrag } from './daten/typen';
+import { bereiteBildVor } from './daten/bilder';
+import { geaendert, istLeer, neuerEintrag, sortiert, type Eintrag } from './daten/typen';
+import { Bildansicht } from './komponenten/Bildansicht';
 import { Bestaetigung } from './komponenten/Bestaetigung';
 import { EintragKarte } from './komponenten/EintragKarte';
 import { IconKalender, IconLinks, IconPlus, IconRechts } from './komponenten/Icons';
@@ -14,6 +16,8 @@ const STATUSTEXT = {
   fehler: 'Noch nicht gespeichert, bitte App offen lassen',
 };
 
+type Inhalt = { tag: Tag; eintraege: Eintrag[] } | null;
+
 interface Props {
   db: Datenbank;
   autosave: Autosave;
@@ -24,7 +28,15 @@ export function App({ db, autosave, kanal }: Props) {
   const [tag, setTag] = useState<Tag>(heute);
   const [bezug, setBezug] = useState<Tag>(heute);
   // Der Tag gehört zum Inhalt, damit nie Einträge eines anderen Tages angezeigt werden.
-  const [inhalt, setInhalt] = useState<{ tag: Tag; eintraege: Eintrag[] } | null>(null);
+  const [inhalt, zeigeInhalt] = useState<Inhalt>(null);
+  // Immer der neueste Stand, auch zwischen zwei Darstellungen. Sonst könnte ein gerade
+  // fertig gewordenes Bild gleichzeitig getippten Text überschreiben (oder umgekehrt).
+  const inhaltRef = useRef<Inhalt>(null);
+  const setInhalt = useCallback((fn: (alt: Inhalt) => Inhalt) => {
+    inhaltRef.current = fn(inhaltRef.current);
+    zeigeInhalt(inhaltRef.current);
+  }, []);
+  const [offenesBild, setOffenesBild] = useState<{ eintragId: string; bildId: string } | null>(null);
   const [kalenderOffen, setKalenderOffen] = useState(false);
   const [zuLoeschen, setZuLoeschen] = useState<Eintrag | null>(null);
   const [fokus, setFokus] = useState<string | null>(null);
@@ -45,11 +57,11 @@ export function App({ db, autosave, kanal }: Props) {
           const b = bisher.find((x) => x.id === e.id);
           return b && b.geaendert > e.geaendert ? b : e;
         });
-        const neueLeere = bisher.filter((b) => b.erstellt === b.geaendert && !eintraege.some((e) => e.id === b.id));
+        const neueLeere = bisher.filter((b) => istLeer(b) && !autosave.kennt(b.id));
         return { tag: t, eintraege: sortiert([...zusammen, ...neueLeere]) };
       });
     },
-    [autosave, db],
+    [autosave, db, setInhalt],
   );
 
   useEffect(() => void lade(tag), [lade, tag]);
@@ -80,14 +92,42 @@ export function App({ db, autosave, kanal }: Props) {
     };
   }, [autosave, bezug, kanal, lade]);
 
-  const aendere = (e: Eintrag) => {
+  const uebernimm = (e: Eintrag) => {
     setInhalt((i) => i && { ...i, eintraege: i.eintraege.map((x) => (x.id === e.id ? e : x)) });
     autosave.aendere(e);
   };
 
+  const aendere = (id: string, neu: Parameters<typeof geaendert>[1]) => {
+    const e = inhaltRef.current?.eintraege.find((x) => x.id === id);
+    if (e) uebernimm(geaendert(e, neu));
+  };
+
+  /** Wirft einen Fehler, wenn das Bild nicht lesbar ist oder nicht gespeichert werden kann. */
+  const fuegeBildHinzu = async (ausgang: Eintrag, datei: Blob) => {
+    const bild = await bereiteBildVor(datei, ausgang.id);
+    await db.speichereBild(bild);
+    // Inzwischen kann weitergeschrieben, der Tag gewechselt oder der Eintrag gelöscht worden sein.
+    const gespeichert = await autosave.stand(ausgang.id);
+    const e = inhaltRef.current?.eintraege.find((x) => x.id === ausgang.id) ?? gespeichert ?? ausgang;
+    if (gespeichert?.geloescht) return db.loescheBild(bild.id);
+    const { id, breite, hoehe } = bild;
+    uebernimm(geaendert(e, { bilder: [...(e.bilder ?? []), { id, breite, hoehe }] }));
+  };
+
+  const loescheBild = async (eintrag: Eintrag, bildId: string) => {
+    const bilder = eintrag.bilder!;
+    const i = bilder.findIndex((b) => b.id === bildId);
+    const rest = bilder.filter((b) => b.id !== bildId);
+    const naechstes = rest[Math.min(i, rest.length - 1)];
+    aendere(eintrag.id, { bilder: rest });
+    setOffenesBild(naechstes ? { eintragId: eintrag.id, bildId: naechstes.id } : null);
+    // Die Bilddaten erst entfernen, wenn der Eintrag sicher ohne sie gespeichert ist.
+    if (await autosave.sichere()) await db.loescheBild(bildId);
+  };
+
   const legeAn = () => {
     // Ein noch leerer Eintrag wird weiterverwendet, statt leere Karten zu stapeln.
-    const leer = eintraege?.find((e) => !e.text.trim());
+    const leer = eintraege?.find(istLeer);
     if (leer) {
       setFokus(null);
       requestAnimationFrame(() => setFokus(leer.id));
@@ -106,6 +146,7 @@ export function App({ db, autosave, kanal }: Props) {
   };
 
   const eintraege = inhalt?.tag === tag ? inhalt.eintraege : null;
+  const bildEintrag = offenesBild && eintraege?.find((e) => e.id === offenesBild.eintragId);
   const nah = relativ(tag, bezug);
 
   return (
@@ -135,7 +176,16 @@ export function App({ db, autosave, kanal }: Props) {
           </div>
         )}
         {eintraege?.map((e) => (
-          <EintragKarte key={e.id} eintrag={e} fokus={fokus === e.id} onAendern={aendere} onLoeschen={() => setZuLoeschen(e)} />
+          <EintragKarte
+            key={e.id}
+            db={db}
+            eintrag={e}
+            fokus={fokus === e.id}
+            onAendern={(neu) => aendere(e.id, neu)}
+            onBild={(datei) => fuegeBildHinzu(e, datei)}
+            onBildOeffnen={(bildId) => setOffenesBild({ eintragId: e.id, bildId })}
+            onLoeschen={() => setZuLoeschen(e)}
+          />
         ))}
       </main>
 
@@ -166,10 +216,20 @@ export function App({ db, autosave, kanal }: Props) {
           onZu={() => setKalenderOffen(false)}
         />
       )}
+      {offenesBild && bildEintrag?.bilder?.length && (
+        <Bildansicht
+          db={db}
+          bilder={bildEintrag.bilder}
+          bildId={offenesBild.bildId}
+          onWechsel={(bildId) => setOffenesBild({ ...offenesBild, bildId })}
+          onLoeschen={(bildId) => void loescheBild(bildEintrag, bildId)}
+          onZu={() => setOffenesBild(null)}
+        />
+      )}
       {zuLoeschen && (
         <Bestaetigung
           titel="Eintrag löschen?"
-          text="Der Eintrag wird endgültig gelöscht und kann nicht zurückgeholt werden."
+          text={`Der Eintrag wird ${zuLoeschen.bilder?.length ? 'mit seinen Bildern ' : ''}endgültig gelöscht und kann nicht zurückgeholt werden.`}
           ja="Ja, löschen"
           nein="Behalten"
           onJa={() => void loesche()}

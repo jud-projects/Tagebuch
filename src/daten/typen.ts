@@ -1,11 +1,27 @@
 import { heute, uhrzeitVon, type Tag } from '../lib/datum';
 
+/** Verweis auf ein Bild. Die Bilddaten liegen getrennt und ändern sich nach dem Anlegen nie. */
+export interface BildVerweis {
+  id: string;
+  breite: number;
+  hoehe: number;
+}
+
+export interface Bild extends BildVerweis {
+  eintragId: string;
+  /** JPEG, längste Seite höchstens 2000 px. */
+  daten: Blob;
+  /** Kleine Fassung für die Tagesansicht. */
+  vorschau: Blob;
+}
+
 export interface Eintrag {
   id: string;
   tag: Tag;
   /** Angezeigte Uhrzeit "HH:MM" in Ortszeit. */
   uhrzeit: string;
   text: string;
+  bilder?: BildVerweis[];
   /** ISO-Zeitpunkte in UTC. */
   erstellt: string;
   geaendert: string;
@@ -23,9 +39,11 @@ export function naechsterZeitpunkt(bisher: string, jetzt = Date.now()): string {
   return new Date(Math.max(jetzt, Date.parse(bisher) + 1)).toISOString();
 }
 
-export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'uhrzeit'>>): Eintrag {
+export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'uhrzeit' | 'bilder'>>): Eintrag {
   return { ...e, ...neu, geaendert: naechsterZeitpunkt(e.geaendert) };
 }
+
+export const istLeer = (e: Eintrag): boolean => !e.text.trim() && !e.bilder?.length;
 
 export const sortiert = (liste: Eintrag[]): Eintrag[] =>
   [...liste].sort((a, b) => a.uhrzeit.localeCompare(b.uhrzeit) || a.erstellt.localeCompare(b.erstellt));

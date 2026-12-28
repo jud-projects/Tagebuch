@@ -14,6 +14,8 @@ export function Dialog({ titel, klasse = '', onZu, children }: { titel: string; 
       className={klasse}
       aria-label={titel}
       onCancel={(ev) => {
+        // React reicht das Ereignis auch aus einem inneren Dialog weiter.
+        if (ev.target !== ref.current) return;
         ev.preventDefault();
         onZu();
       }}

@@ -11,4 +11,6 @@ export const IconRechts = () => <Icon><path d="m9 5 7 7-7 7" /></Icon>;
 export const IconPlus = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;
 export const IconKalender = () => <Icon><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></Icon>;
 export const IconPapierkorb = () => <Icon><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" /></Icon>;
+export const IconBild = () => <Icon><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="8.5" cy="10" r="1.6" /><path d="m4 17 5-4 3.5 2.5L16 12l5 4.5" /></Icon>;
+export const IconKamera = () => <Icon><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></Icon>;
 export const IconZu = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>;

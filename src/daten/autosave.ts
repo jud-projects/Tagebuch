@@ -1,5 +1,5 @@
 import type { Datenbank } from './datenbank';
-import type { Eintrag } from './typen';
+import { istLeer, type Eintrag } from './typen';
 
 export type Speicherstatus = 'gespeichert' | 'speichert' | 'fehler';
 
@@ -30,9 +30,18 @@ export class Autosave {
     for (const e of eintraege) this.bekannt.add(e.id);
   }
 
+  kennt(id: string): boolean {
+    return this.bekannt.has(id);
+  }
+
+  /** Neuester Stand eines Eintrags, auch wenn er noch nicht in der Datenbank steht. */
+  async stand(id: string): Promise<Eintrag | undefined> {
+    return this.offen.get(id) ?? (await this.db.hole(id));
+  }
+
   aendere(e: Eintrag): void {
-    // Ein neuer Eintrag ohne Text soll keine Spuren hinterlassen.
-    if (!e.text.trim() && !this.bekannt.has(e.id)) {
+    // Ein neuer Eintrag ohne Inhalt soll keine Spuren hinterlassen.
+    if (istLeer(e) && !this.bekannt.has(e.id)) {
       this.vergiss(e.id);
       if (!this.offen.size) this.setze('gespeichert');
       return;

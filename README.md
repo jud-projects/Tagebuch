@@ -5,7 +5,7 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge und die Veröffentlichung**.
+> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder und die Veröffentlichung**.
 > Einträge liegen im Moment **nur auf dem jeweiligen Gerät**. Werden die Browserdaten gelöscht oder geht das Handy
 > verloren, sind sie weg. Bitte vorerst nur zum Ausprobieren verwenden.
 
@@ -25,6 +25,7 @@ ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings
 
 ## Datenschutz
 
+- Beim Hinzufügen verkleinert die App Bilder und entfernt Kameradaten wie den Aufnahmeort.
 - Keine Werbung, keine Analyse-Dienste, kein Tracking.
 - Dieses Repository ist öffentlich. **Niemals** echte Einträge, Exporte oder persönliche Angaben hochladen.
 - Unter demselben GitHub-Konto keine fremden Web-Apps veröffentlichen: Alle Seiten eines Kontos teilen sich den
