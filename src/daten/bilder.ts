@@ -66,3 +66,12 @@ export async function bereiteBildVor(
     quelle.close();
   }
 }
+
+export async function erzeugeVorschau(bild: Blob): Promise<Blob> {
+  const quelle = await createImageBitmap(bild);
+  try {
+    return (await alsJpeg(quelle, MAX_VORSCHAU, 0.8)).daten;
+  } finally {
+    quelle.close();
+  }
+}

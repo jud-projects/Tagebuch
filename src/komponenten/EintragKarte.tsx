@@ -151,6 +151,17 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftr
           <IconPapierkorb />
         </button>
       </div>
+      {eintrag.fassungVon && (
+        <div className="fassung" role="note">
+          <p>
+            <strong>Zweite Fassung.</strong> Diesen Eintrag gab es in zwei Varianten. Vergleiche sie und lösche, was du nicht
+            brauchst.
+          </p>
+          <button className="knopf" onClick={() => onAendern({ fassungVon: undefined })}>
+            Beide behalten
+          </button>
+        </div>
+      )}
       <textarea
         ref={feld}
         rows={2}

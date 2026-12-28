@@ -1,14 +1,17 @@
+import type { ReactNode } from 'react';
 import { SPRACHEN, type Einstellungen, type Sprache } from '../lib/einstellungen';
 import { Dialog } from './Dialog';
 import { IconZu } from './Icons';
 
 interface Props {
+  /** Weitere Abschnitte, die Zugriff auf das Tagebuch brauchen. */
+  children?: ReactNode;
   werte: Einstellungen;
   onAendern: (e: Einstellungen) => void;
   onZu: () => void;
 }
 
-export function Einstellungsseite({ werte, onAendern, onZu }: Props) {
+export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
   return (
     <Dialog titel="Einstellungen" klasse="einstellungen" onZu={onZu}>
       <div className="kalenderkopf">
@@ -67,6 +70,8 @@ export function Einstellungsseite({ werte, onAendern, onZu }: Props) {
           deine Einträge einfach.
         </p>
       </section>
+
+      {children}
 
       <section>
         <h3>Über</h3>

@@ -31,6 +31,8 @@ export interface Eintrag {
   geaendert: string;
   /** Gelöschte Einträge bleiben als Markierung erhalten, damit sie nicht von einem anderen Gerät zurückkehren. */
   geloescht?: true;
+  /** Kennung des Eintrags, von dem dies eine abweichende zweite Fassung ist. */
+  fassungVon?: string;
 }
 
 export function neuerEintrag(tag: Tag = heute(), jetzt = new Date()): Eintrag {
@@ -43,7 +45,7 @@ export function naechsterZeitpunkt(bisher: string, jetzt = Date.now()): string {
   return new Date(Math.max(jetzt, Date.parse(bisher) + 1)).toISOString();
 }
 
-export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'uhrzeit' | 'bilder'>>): Eintrag {
+export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'uhrzeit' | 'bilder' | 'fassungVon'>>): Eintrag {
   return { ...e, ...neu, geaendert: naechsterZeitpunkt(e.geaendert) };
 }
 

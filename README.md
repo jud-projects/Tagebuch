@@ -5,7 +5,7 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos und die Veröffentlichung**.
+> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos, Sicherung und die Veröffentlichung**.
 > Einträge liegen im Moment **nur auf dem jeweiligen Gerät**. Werden die Browserdaten gelöscht oder geht das Handy
 > verloren, sind sie weg. Bitte vorerst nur zum Ausprobieren verwenden.
 
@@ -16,6 +16,16 @@ funktioniert auch ohne Internet.
 3. **Zum Startbildschirm hinzufügen** und dann **Installieren** wählen.
 
 Das Tagebuch erscheint danach wie eine normale App.
+
+## Sichern und wiederherstellen
+
+- **Sichern:** Oben rechts die Einstellungen öffnen und **Sicherung erstellen** antippen. Die ZIP-Datei landet bei den
+  Downloads. Am besten eine Kopie auf einem anderen Gerät aufbewahren.
+- **Wiederherstellen:** In den Einstellungen **Sicherung einlesen** antippen und die ZIP-Datei wählen. Vorhandene Einträge
+  bleiben erhalten, die Sicherung wird nur ergänzt.
+- **Ohne App lesen:** In der ZIP-Datei liegt `Tagebuch zum Lesen.txt` mit allen Einträgen und daneben der Ordner `bilder`.
+
+Die Sicherung ist nicht verschlüsselt. Wer die Datei hat, kann alles lesen.
 
 ## Die App veröffentlichen
 

@@ -11,6 +11,7 @@ import { Dialog } from './komponenten/Dialog';
 import { IconBefehl, IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
 import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
+import { Sicherungsbereich } from './komponenten/Sicherungsbereich';
 import { Suche } from './komponenten/Suche';
 import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
@@ -94,8 +95,9 @@ export function App({ db, autosave, kanal }: Props) {
   useEffect(() => void lade(tag), [lade, tag]);
 
   useEffect(() => {
-    const anderesFenster = (ev: MessageEvent<Tag>) => {
-      if (ev.data === aktuellerTag.current) void lade(ev.data);
+    // null bedeutet: Es kann sich jeder Tag geändert haben.
+    const anderesFenster = (ev: MessageEvent<Tag | null>) => {
+      if (ev.data === null || ev.data === aktuellerTag.current) void lade(aktuellerTag.current);
     };
     const sichtbarkeit = () => {
       if (document.visibilityState === 'hidden') {
@@ -426,7 +428,16 @@ export function App({ db, autosave, kanal }: Props) {
             speichereEinstellungen(neu);
           }}
           onZu={() => setEinstellungenOffen(false)}
-        />
+        >
+          <Sicherungsbereich
+            db={db}
+            vorher={() => autosave.sichere()}
+            onEingespielt={() => {
+              void lade(tag);
+              kanal.postMessage(null);
+            }}
+          />
+        </Einstellungsseite>
       )}
       {zuLoeschen && (
         <Bestaetigung

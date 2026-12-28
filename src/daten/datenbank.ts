@@ -32,7 +32,21 @@ export class Datenbank {
   }
 
   async alleEintraege(): Promise<Eintrag[]> {
-    return (await this.db.getAll('eintraege')).filter((e) => !e.geloescht);
+    return (await this.alleMitGeloeschten()).filter((e) => !e.geloescht);
+  }
+
+  alleMitGeloeschten(): Promise<Eintrag[]> {
+    return this.db.getAll('eintraege');
+  }
+
+  /** Alles oder nichts. Auch hier ersetzt ein älterer Stand nie einen neueren. */
+  async speichereAlle(liste: Eintrag[]): Promise<void> {
+    const tx = this.db.transaction('eintraege', 'readwrite', { durability: 'strict' });
+    for (const e of liste) {
+      const alt = await tx.store.get(e.id);
+      if (!alt || e.geaendert > alt.geaendert) await tx.store.put(e);
+    }
+    await tx.done;
   }
 
   /** Einschließlich Löschmarkierungen. */
@@ -57,7 +71,7 @@ export class Datenbank {
     const bilder = tx.objectStore('bilder');
     const alt = await eintraege.get(e.id);
     const basis = alt && alt.geaendert > e.geaendert ? alt : e;
-    const { bilder: _, ...ohneBilder } = basis;
+    const { bilder: _, fassungVon: __, ...ohneBilder } = basis;
     await eintraege.put({ ...ohneBilder, text: '', geloescht: true, geaendert: naechsterZeitpunkt(basis.geaendert) });
     for (const id of await bilder.index('eintragId').getAllKeys(e.id)) await bilder.delete(id);
     await tx.done;
@@ -71,6 +85,19 @@ export class Datenbank {
 
   holeBild(id: string): Promise<Bild | undefined> {
     return this.db.get('bilder', id);
+  }
+
+  bildKennungen(): Promise<string[]> {
+    return this.db.getAllKeys('bilder');
+  }
+
+  async ordneBilderZu(liste: { bildId: string; eintragId: string }[]): Promise<void> {
+    const tx = this.db.transaction('bilder', 'readwrite', { durability: 'strict' });
+    for (const { bildId, eintragId } of liste) {
+      const b = await tx.store.get(bildId);
+      if (b) await tx.store.put({ ...b, eintragId });
+    }
+    await tx.done;
   }
 
   async loescheBild(id: string): Promise<void> {
