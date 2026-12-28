@@ -1,4 +1,4 @@
-import { naechsterZeitpunkt, type Eintrag } from './typen';
+import { groessterStand, naechsterStand, naechsterZeitpunkt, type Eintrag } from './typen';
 
 export interface Einspielplan {
   schreiben: Eintrag[];
@@ -36,12 +36,12 @@ export function planeEinspielen(lokal: Eintrag[], sicherung: Eintrag[], geloesch
       plan.geloescht++;
       if (geloeschteHolen) {
         const juenger = s.geaendert > l.geaendert ? s.geaendert : l.geaendert;
-        plan.schreiben.push({ ...s, geaendert: naechsterZeitpunkt(juenger) });
+        plan.schreiben.push({ ...folgtAuf(l, s), geaendert: naechsterZeitpunkt(juenger) });
       }
     } else if (s.geloescht || s.geaendert <= l.geaendert) {
       if (!l.geloescht) plan.unveraendert++;
     } else {
-      plan.schreiben.push(s);
+      plan.schreiben.push(folgtAuf(l, s));
       plan.aktualisiert++;
       const fassung = zweiteFassung(l, s);
       if (fassung && !vorhanden.has(fassung.id)) {
@@ -53,6 +53,9 @@ export function planeEinspielen(lokal: Eintrag[], sicherung: Eintrag[], geloesch
   }
   return plan;
 }
+
+/** Das Einlesen gilt als bewusste Änderung. Auch andere Geräte sollen den Stand übernehmen. */
+const folgtAuf = (l: Eintrag, s: Eintrag): Eintrag => ({ ...s, stand: naechsterStand(groessterStand(l.stand, s.stand)) });
 
 /** Bewahrt auf, was beim Ersetzen von alt durch neu verloren ginge. Die Kennung ist auf jedem Gerät dieselbe. */
 export function zweiteFassung(alt: Eintrag, neu: Eintrag): Eintrag | null {

@@ -1,14 +1,42 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
 import type { Tag } from '../lib/datum';
-import { istLeer, naechsterZeitpunkt, sortiert, type Bild, type Eintrag } from './typen';
+import { groessterStand, istLeer, naechsterStand, naechsterZeitpunkt, sortiert, type Bild, type Eintrag } from './typen';
+import { vereine, vergleiche } from './vereinen';
 
 interface Schema extends DBSchema {
   eintraege: { key: string; value: Eintrag; indexes: { tag: string } };
   bilder: { key: string; value: Bild; indexes: { eintragId: string } };
 }
 
+type Schreibzugriff = IDBPTransaction<Schema, ('eintraege' | 'bilder')[], 'readwrite'>;
+
+/** Schreibt das Ergebnis aus vorhandenem und hinzukommendem Stand samt zweiter Fassung. Meldet, ob sich etwas geändert hat. */
+async function fuehreZusammen(tx: Schreibzugriff, l: Eintrag, f: Eintrag): Promise<boolean> {
+  const eintraege = tx.objectStore('eintraege');
+  const bilder = tx.objectStore('bilder');
+  const { sieger, fassung } = vereine(l, f);
+  if (sieger === l) return false;
+  await eintraege.put(sieger);
+  let bleiben = sieger.geloescht ? [] : (sieger.bilder ?? []).map((b) => b.id);
+  if (fassung) {
+    const da = await eintraege.get(fassung.id);
+    if (!da) await eintraege.put(fassung);
+    for (const { id } of da?.geloescht ? [] : (fassung.bilder ?? [])) {
+      const bild = await bilder.get(id);
+      if (bild) await bilder.put({ ...bild, eintragId: fassung.id });
+      bleiben = [...bleiben, id];
+    }
+  }
+  for (const { id } of l.bilder ?? []) if (!bleiben.includes(id)) await bilder.delete(id);
+  return true;
+}
+
 /** Lokaler Bestand in IndexedDB. Die App arbeitet immer hiermit, Speicherorte werden nur abgeglichen. */
 export class Datenbank {
+  /** Zwei unabhängige Änderungen wurden beim Speichern zusammengeführt, die Anzeige ist veraltet. */
+  beiVereint: () => void = () => {};
+  private bildZuhoerer = new Set<(id: string) => void>();
+
   private constructor(private db: IDBPDatabase<Schema>) {}
 
   static async oeffne(name = 'tagebuch', beiVeraltet: () => void = () => {}): Promise<Datenbank> {
@@ -54,14 +82,43 @@ export class Datenbank {
     return this.db.get('eintraege', id);
   }
 
-  /** Schreibt nur, wenn der Stand neuer ist. So kann ein verspäteter Schreibvorgang nichts Neueres ersetzen. */
+  /**
+   * Schreibt nur, was neuer ist. Ist der Stand in der Datenbank nicht der, auf dem die Änderung beruht (Abgleich oder
+   * zweites Fenster kam dazwischen), bleiben beide erhalten.
+   */
   async speichere(e: Eintrag): Promise<boolean> {
-    const tx = this.db.transaction('eintraege', 'readwrite', { durability: 'strict' });
-    const alt = await tx.store.get(e.id);
-    const neuer = !alt || e.geaendert > alt.geaendert;
-    if (neuer) await tx.store.put(e);
+    const tx = this.db.transaction(['eintraege', 'bilder'], 'readwrite', { durability: 'strict' });
+    const store = tx.objectStore('eintraege');
+    const alt = await store.get(e.id);
+    let neuer: boolean;
+    let vereint = false;
+    if (!alt || (!alt.stand && !e.stand)) {
+      neuer = !alt || e.geaendert > alt.geaendert;
+      if (neuer) await store.put(e);
+    } else {
+      neuer = await fuehreZusammen(tx, alt, e);
+      vereint = vergleiche((await store.get(e.id))!.stand, e.stand) !== 'gleich';
+    }
     await tx.done;
+    if (vereint) this.beiVereint();
     return neuer;
+  }
+
+  /** Nimmt Einträge vom Speicherort auf. Meldet, ob sich hier etwas geändert hat. */
+  async vereine(fremde: Eintrag[]): Promise<boolean> {
+    const tx = this.db.transaction(['eintraege', 'bilder'], 'readwrite', { durability: 'strict' });
+    const store = tx.objectStore('eintraege');
+    let geaendert = false;
+    // Zweite Fassungen zuerst, damit eine dort schon gelöschte nicht neu entsteht.
+    for (const f of [...fremde].sort((a, b) => Number(!!b.fassungVon) - Number(!!a.fassungVon) || Number(!!b.geloescht) - Number(!!a.geloescht))) {
+      const l = await store.get(f.id);
+      if (!l) {
+        await store.put(f);
+        geaendert = true;
+      } else if (await fuehreZusammen(tx, l, f)) geaendert = true;
+    }
+    await tx.done;
+    return geaendert;
   }
 
   /** Löscht Text und Bilder und lässt nur die Markierung zurück. */
@@ -72,7 +129,8 @@ export class Datenbank {
     const alt = await eintraege.get(e.id);
     const basis = alt && alt.geaendert > e.geaendert ? alt : e;
     const { bilder: _, fassungVon: __, ...ohneBilder } = basis;
-    await eintraege.put({ ...ohneBilder, text: '', geloescht: true, geaendert: naechsterZeitpunkt(basis.geaendert) });
+    const stand = naechsterStand(groessterStand(alt?.stand, e.stand));
+    await eintraege.put({ ...ohneBilder, text: '', geloescht: true, geaendert: naechsterZeitpunkt(basis.geaendert), stand });
     for (const id of await bilder.index('eintragId').getAllKeys(e.id)) await bilder.delete(id);
     await tx.done;
   }
@@ -81,6 +139,12 @@ export class Datenbank {
     const tx = this.db.transaction('bilder', 'readwrite', { durability: 'strict' });
     await tx.store.put(b);
     await tx.done;
+    this.bildZuhoerer.forEach((fn) => fn(b.id));
+  }
+
+  beobachteBilder(fn: (id: string) => void): () => void {
+    this.bildZuhoerer.add(fn);
+    return () => void this.bildZuhoerer.delete(fn);
   }
 
   holeBild(id: string): Promise<Bild | undefined> {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Diktat, FEHLERTEXT, holeErkenner, type Phase } from '../lib/diktat';
 import type { Einstellungen } from '../lib/einstellungen';
+import { belege } from '../lib/ruhe';
 
 interface Start {
   davor: string;
@@ -45,6 +46,7 @@ export function useDiktat() {
   const aktiv = phase !== 'aus';
   useEffect(() => {
     if (!aktiv) return;
+    const gibFrei = belege();
     // Ohne Antippen würde sich sonst der Bildschirm abschalten und das Diktat beenden.
     let sperre: WakeLockSentinel | undefined;
     let vorbei = false;
@@ -55,6 +57,7 @@ export function useDiktat() {
     const versteckt = () => document.visibilityState === 'hidden' && beende();
     document.addEventListener('visibilitychange', versteckt);
     return () => {
+      gibFrei();
       vorbei = true;
       void sperre?.release();
       document.removeEventListener('visibilitychange', versteckt);

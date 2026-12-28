@@ -234,3 +234,8 @@ mark { background: light-dark(#f6d9a8, #7a5a2a); color: inherit; border-radius: 
 
 .fassung { display: grid; gap: 0.6rem; margin: 0 0.6rem 0.8rem 0; padding: 0.8rem 1rem; border-radius: 0.9rem; background: light-dark(#f8e7c9, #4d3d22); font-size: 0.95rem; }
 .fassung .knopf { min-height: 3rem; }
+
+.anmelden { min-height: 2.75rem; margin-left: 0.6rem; padding: 0 1rem; border: 0; border-radius: 1.4rem; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.knopf.ortsknopf { display: block; min-height: 5rem; padding: 0.9rem 1.1rem; text-align: left; white-space: normal; }
+.ortsknopf small { display: block; margin-top: 0.2rem; font-weight: 400; color: var(--text); }
+.konto { overflow-wrap: anywhere; }

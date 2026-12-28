@@ -1,5 +1,5 @@
 import { gueltigerTag } from '../lib/zeitangabe';
-import type { BildVerweis, Eintrag } from './typen';
+import type { BildVerweis, Eintrag, Stand } from './typen';
 
 /**
  * Aufbau eines Tagebuchs außerhalb der App, in der ZIP-Datei wie im Speicherort:
@@ -23,8 +23,26 @@ export const kopfdatei = (): string => JSON.stringify({ format: FORMAT, app: 'Ta
 
 export function schreibeTag(tag: string, eintraege: Eintrag[]): string {
   const sortiert = [...eintraege].sort((a, b) => a.erstellt.localeCompare(b.erstellt) || a.id.localeCompare(b.id));
-  return JSON.stringify({ format: FORMAT, tag, eintraege: sortiert }, null, 2);
+  return JSON.stringify({ format: FORMAT, tag, eintraege: sortiert.map(geordnet) }, null, 2);
 }
+
+/** Feste Reihenfolge der Felder: Gleicher Inhalt ergibt auf jedem Gerät dieselbe Datei und damit dieselbe Prüfsumme. */
+function geordnet(e: Eintrag): Eintrag {
+  const { id, tag, uhrzeit, text, bilder, erstellt, geaendert, geloescht, fassungVon, stand } = e;
+  return {
+    id, tag, uhrzeit, text,
+    bilder: bilder?.length ? bilder.map(bildGeordnet) : undefined,
+    erstellt, geaendert, geloescht, fassungVon,
+    stand: stand && Object.keys(stand).length ? Object.fromEntries(Object.entries(stand).sort(([a], [b]) => (a < b ? -1 : 1))) : undefined,
+  };
+}
+
+const bildGeordnet = ({ id, breite, hoehe, ort, aufgenommen, position }: BildVerweis): BildVerweis => ({
+  id, breite, hoehe, ort, aufgenommen, position: position && { lat: position.lat, lon: position.lon },
+});
+
+/** Alles, was den Inhalt ausmacht, ohne den Versionsstand. */
+export const inhaltVon = (e: Eintrag): string => JSON.stringify({ ...geordnet(e), stand: undefined });
 
 export function nachTagen(eintraege: Eintrag[]): Map<string, Eintrag[]> {
   const tage = new Map<string, Eintrag[]>();
@@ -81,7 +99,15 @@ function pruefeEintrag(x: unknown): Eintrag | null {
   if (bilder.length) e.bilder = bilder;
   if (x.geloescht === true) e.geloescht = true;
   if (istId(x.fassungVon)) e.fassungVon = x.fassungVon;
+  const stand = pruefeStand(x.stand);
+  if (stand) e.stand = stand;
   return e;
+}
+
+function pruefeStand(x: unknown): Stand | undefined {
+  if (!istObjekt(x)) return undefined;
+  const gut = Object.entries(x).filter((p): p is [string, number] => /^\w{1,40}$/.test(p[0]) && Number.isSafeInteger(p[1]) && (p[1] as number) > 0);
+  return gut.length ? Object.fromEntries(gut) : undefined;
 }
 
 function pruefeBild(x: unknown): BildVerweis | null {

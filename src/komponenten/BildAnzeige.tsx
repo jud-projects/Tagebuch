@@ -11,6 +11,10 @@ interface Props {
 export function BildAnzeige({ db, id, art, text }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [fehlt, setFehlt] = useState(false);
+  const [neu, setNeu] = useState(0);
+
+  // Das Bild kann noch vom Speicherort nachkommen.
+  useEffect(() => (fehlt ? db.beobachteBilder((b) => b === id && setNeu((n) => n + 1)) : undefined), [db, id, fehlt]);
 
   useEffect(() => {
     let aktuell = true;
@@ -30,7 +34,7 @@ export function BildAnzeige({ db, id, art, text }: Props) {
       aktuell = false;
       if (eigene) URL.revokeObjectURL(eigene);
     };
-  }, [db, id, art]);
+  }, [db, id, art, neu]);
 
   if (fehlt) return <span className="bildfehlt">Bild fehlt auf diesem Gerät</span>;
   return url ? <img src={url} alt={text} /> : null;

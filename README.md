@@ -5,9 +5,11 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos, Sicherung und die Veröffentlichung**.
-> Einträge liegen im Moment **nur auf dem jeweiligen Gerät**. Werden die Browserdaten gelöscht oder geht das Handy
-> verloren, sind sie weg. Bitte vorerst nur zum Ausprobieren verwenden.
+> Die App entsteht in Etappen. Fertig sind bisher Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos,
+> Sicherung und der Abgleich über Google Drive. Es fehlen noch die App-Sperre und der Ordner auf dem Computer als Speicherort.
+>
+> Google Drive erscheint in der App erst, wenn die [Google-Kennung](#google-drive-einrichten) eingetragen ist. Bis dahin
+> liegen Einträge **nur auf dem jeweiligen Gerät**.
 
 ## Auf dem Handy installieren
 
@@ -16,6 +18,21 @@ funktioniert auch ohne Internet.
 3. **Zum Startbildschirm hinzufügen** und dann **Installieren** wählen.
 
 Das Tagebuch erscheint danach wie eine normale App.
+
+## Google Drive verbinden, auch auf einem neuen Handy
+
+1. Das Tagebuch öffnen. Beim ersten Start **In deinem Google Drive** wählen, später unter **Einstellungen → Speicherort**.
+2. **Mit Google anmelden** antippen, das eigene Konto wählen und den Zugriff erlauben.
+
+Auf jedem weiteren Gerät dasselbe Google-Konto wählen. Das vorhandene Tagebuch wird gefunden und zusammengeführt, nichts
+wird überschrieben. Danach läuft der Abgleich von selbst: beim Öffnen, nach jeder Änderung und bei der Rückkehr zur App.
+
+Google lässt den Zugang nach etwa einer Stunde ablaufen. Die App erneuert ihn beim nächsten Antippen von selbst, dabei kann
+kurz ein Fenster von Google aufblitzen. Steht oben **Anmeldung nötig**, einmal auf **Anmelden** tippen. Geschriebenes ist
+in der Zwischenzeit auf dem Gerät gespeichert.
+
+In Google Drive liegt der Ordner `Tagebuch` mit den Einträgen, den Bildern und der Datei `Tagebuch zum Lesen.txt`. Bitte dort
+nichts von Hand ändern.
 
 ## Sichern und wiederherstellen
 
@@ -33,6 +50,72 @@ Bei jeder Änderung auf dem Zweig `main` prüft und veröffentlicht GitHub die A
 ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings → Pages → Source** den Wert
 **GitHub Actions** ein.
 
+## Google Drive einrichten
+
+Das ist **einmalig** nötig, dauert etwa 15 Minuten und kostet nichts. Eine Kreditkarte ist nicht erforderlich. Google ändert
+seine Menüs gelegentlich, einzelne Bezeichnungen können deshalb leicht abweichen.
+
+Das Google-Konto für die Einrichtung muss nicht das Konto sein, in dem später das Tagebuch liegt. Es sollte aber eines sein,
+dessen E-Mails gelesen werden.
+
+**1. Projekt anlegen**
+
+1. Am Computer https://console.cloud.google.com/projectcreate öffnen und anmelden. Beim ersten Mal die Bedingungen annehmen.
+2. Als Projektnamen `Tagebuch` eintragen und auf **Erstellen** klicken.
+3. Oben in der Leiste prüfen, dass das Projekt `Tagebuch` ausgewählt ist. Das gilt für alle weiteren Schritte.
+
+**2. Google Drive einschalten**
+
+1. https://console.cloud.google.com/apis/library/drive.googleapis.com öffnen.
+2. Auf **Aktivieren** klicken.
+
+**3. Anmeldefenster einrichten**
+
+1. https://console.cloud.google.com/auth/overview öffnen und auf **Jetzt starten** (Get started) klicken.
+2. App-Name: `Mein Tagebuch`. Nutzersupport-E-Mail: die eigene Adresse wählen.
+3. Zielgruppe: **Extern**.
+4. Kontaktdaten: die eigene E-Mail-Adresse.
+5. Den Richtlinien zustimmen und auf **Erstellen** klicken.
+6. Links **Branding** öffnen und eintragen:
+   - Startseite: `https://jud-projects.github.io/Tagebuch/`
+   - Datenschutzerklärung: `https://jud-projects.github.io/Tagebuch/datenschutz.html`
+   - Autorisierte Domain: `jud-projects.github.io`
+   - **Kein Logo** hochladen, sonst verlangt Google eine Prüfung.
+7. Speichern.
+
+**4. App freigeben**
+
+1. Links **Zielgruppe** (Audience) öffnen.
+2. Auf **App veröffentlichen** klicken und bestätigen. Der Status muss **In Produktion** lauten.
+
+Dieser Schritt ist wichtig: Im Teststatus verfällt die Anmeldung alle sieben Tage. Veröffentlicht wird dabei nur das
+Anmeldefenster, kein Tagebuch. Eine Prüfung durch Google ist nicht nötig, weil die App nur ihre eigenen Dateien sieht.
+
+**5. Kennung erstellen**
+
+1. Links **Clients** öffnen und auf **Client erstellen** klicken.
+2. Anwendungstyp: **Webanwendung**. Name: `Tagebuch`.
+3. Unter **Autorisierte JavaScript-Quellen** auf **URI hinzufügen** klicken und genau dies eintragen, ohne `/Tagebuch/` und
+   ohne Schrägstrich am Ende: `https://jud-projects.github.io`
+4. **Autorisierte Weiterleitungs-URIs** leer lassen und auf **Erstellen** klicken.
+5. Die **Client-ID** kopieren. Sie endet auf `.apps.googleusercontent.com`. Sie ist nicht geheim. Wird zusätzlich ein
+   „Clientschlüssel“ angezeigt: Den braucht die App nicht, bitte nirgends eintragen.
+
+**6. Kennung in GitHub eintragen**
+
+1. Im Repository **Settings → Secrets and variables → Actions → Variables** öffnen.
+2. **New repository variable** wählen. Name: `GOOGLE_CLIENT_ID`, Wert: die Client-ID.
+3. Unter **Actions** den Ablauf **Prüfen und veröffentlichen** mit **Run workflow** neu starten.
+
+Nach einigen Minuten bietet die App Google Drive an. Neue Kennungen brauchen bei Google manchmal bis zu ein paar Stunden.
+
+**Danach beachten**
+
+- Die Kennung **nicht löschen und nicht durch eine neue ersetzen**. Eine neue Kennung sieht die bisherigen Dateien
+  möglicherweise nicht mehr.
+- Google löscht Kennungen, die **sechs Monate lang niemand benutzt**, und warnt 30 Tage vorher per E-Mail. Bis 30 Tage nach
+  dem Löschen lassen sie sich unter https://console.cloud.google.com/apis/credentials/deleted wiederherstellen.
+
 ## Datenschutz
 
 - Aufnahmeort und Aufnahmezeit eines Fotos stehen als Bildunterschrift im Tagebuch. Den Ortsnamen sucht die App auf
@@ -40,6 +123,8 @@ ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings
 - Die Kamera in der App notiert den Standort nur, wenn man das dort einschaltet.
 - Das Diktat nutzt die Spracherkennung des Browsers. Chrome kann Gesprochenes dafür an Google-Server übertragen. Die App
   speichert keinen Ton.
+- Mit Google Drive sieht die App nur Dateien, die sie selbst angelegt hat. Gelöschtes kann dort noch etwa 30 Tage im
+  Papierkorb und in alten Dateiversionen stehen. Das Tagebuch ist in Google Drive nicht zusätzlich verschlüsselt.
 - Keine Werbung, keine Analyse-Dienste, kein Tracking.
 - Dieses Repository ist öffentlich. **Niemals** echte Einträge, Exporte oder persönliche Angaben hochladen.
 - Unter demselben GitHub-Konto keine fremden Web-Apps veröffentlichen: Alle Seiten eines Kontos teilen sich den

@@ -12,18 +12,15 @@ import { IconBefehl, IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, 
 import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
 import { Sicherungsbereich } from './komponenten/Sicherungsbereich';
+import { Ortsbereich, Willkommen } from './komponenten/Ortswahl';
+import { Statuszeile } from './komponenten/Statuszeile';
 import { Suche } from './komponenten/Suche';
 import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
 import type { Kommando } from './lib/kommandos';
 import { ortsname } from './lib/orte';
-
-const STATUSTEXT = {
-  gespeichert: 'Auf diesem Gerät gespeichert',
-  speichert: 'Wird gespeichert …',
-  fehler: 'Noch nicht gespeichert, bitte App offen lassen',
-};
+import type { Speicherort } from './speicherort/steuerung';
 
 type Inhalt = { tag: Tag; eintraege: Eintrag[] } | null;
 
@@ -36,9 +33,12 @@ interface Props {
   db: Datenbank;
   autosave: Autosave;
   kanal: BroadcastChannel;
+  ort: Speicherort;
+  /** Meldet, dass sich der Bestand ohne Zutun dieser Ansicht geändert hat. */
+  beiNeuem: (fn: () => void) => () => void;
 }
 
-export function App({ db, autosave, kanal }: Props) {
+export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
   const [tag, setTag] = useState<Tag>(heute);
   const [bezug, setBezug] = useState<Tag>(heute);
   // Der Tag gehört zum Inhalt, damit nie Einträge eines anderen Tages angezeigt werden.
@@ -68,7 +68,7 @@ export function App({ db, autosave, kanal }: Props) {
   const [loeschwahl, setLoeschwahl] = useState(false);
   /** Wird ausgeführt, sobald die Einträge dieses Tages geladen sind. */
   const [vorhaben, setVorhaben] = useState<{ tag: Tag; art: Auftrag['art'] } | null>(null);
-  const status = useSyncExternalStore(autosave.beobachte, () => autosave.status);
+  const speicherort = useSyncExternalStore(ort.beobachte, () => ort.ort);
   const aktuellerTag = useRef(tag);
   aktuellerTag.current = tag;
 
@@ -93,6 +93,7 @@ export function App({ db, autosave, kanal }: Props) {
   );
 
   useEffect(() => void lade(tag), [lade, tag]);
+  useEffect(() => beiNeuem(() => void lade(aktuellerTag.current)), [beiNeuem, lade]);
 
   useEffect(() => {
     // null bedeutet: Es kann sich jeder Tag geändert haben.
@@ -273,14 +274,12 @@ export function App({ db, autosave, kanal }: Props) {
     <div className="app">
       <header>
         <div className="kopfzeile">
-          <p className={`status ${status}`} role="status" aria-label="Speicherstatus">
-            {STATUSTEXT[status]}
-          </p>
+          <Statuszeile autosave={autosave} ort={ort} />
           <button className="rund leise" onClick={() => setEinstellungenOffen(true)} aria-label="Einstellungen">
             <IconRegler />
           </button>
         </div>
-        <div className="tagwahl">
+        <div className="tagwahl" data-erneuern>
           <button className="rund" onClick={() => gehe(verschiebe(tag, -1))} aria-label="Vorheriger Tag">
             <IconLinks />
           </button>
@@ -293,7 +292,7 @@ export function App({ db, autosave, kanal }: Props) {
           </button>
         </div>
         {tag !== bezug && (
-          <button className="heute" onClick={() => gehe(bezug)}>
+          <button className="heute" data-erneuern onClick={() => gehe(bezug)}>
             Zurück zu heute
           </button>
         )}
@@ -323,23 +322,28 @@ export function App({ db, autosave, kanal }: Props) {
       </main>
 
       <nav>
-        <button className="knopf" onClick={() => setKalenderOffen(true)}>
+        <button className="knopf" data-erneuern onClick={() => setKalenderOffen(true)}>
           <IconKalender /> Kalender
         </button>
-        <button className="knopf" onClick={() => {
+        <button
+          className="knopf"
+          data-erneuern
+          onClick={() => {
             setSucheOhneTastatur(false);
             setSucheOffen(true);
-          }}>
+          }}
+        >
           <IconSuche /> Suche
         </button>
         <button className="knopf befehl" onClick={() => setKommando('hoeren')}>
           <IconBefehl /> Kommando
         </button>
-        <button className="knopf haupt" onClick={legeAn} disabled={!eintraege}>
+        <button className="knopf haupt" data-erneuern onClick={legeAn} disabled={!eintraege}>
           <IconPlus /> Neuer Eintrag
         </button>
       </nav>
 
+      {speicherort === null && ort.driveMoeglich && <Willkommen ort={ort} />}
       {kalenderOffen && (
         <Kalender
           db={db}
@@ -429,12 +433,14 @@ export function App({ db, autosave, kanal }: Props) {
           }}
           onZu={() => setEinstellungenOffen(false)}
         >
+          <Ortsbereich ort={ort} />
           <Sicherungsbereich
             db={db}
             vorher={() => autosave.sichere()}
             onEingespielt={() => {
               void lade(tag);
               kanal.postMessage(null);
+              ort.nachAenderung();
             }}
           />
         </Einstellungsseite>

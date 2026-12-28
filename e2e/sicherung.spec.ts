@@ -27,7 +27,7 @@ const fertig = async (page: Page) => {
 
 test.beforeEach(({ page }) => page.goto('./').then(() => {}));
 
-test('Sicherung mit Bild auf leerem Gerät einlesen, danach neueren Stand ergänzen', async ({ page, browser, baseURL }, info) => {
+test('Sicherung mit Bild auf leerem Gerät einlesen, danach neueren Stand ergänzen', async ({ page, browser, baseURL, storageState }, info) => {
   await schreibe(page, 'Mit Bild');
   const b64 = await page.evaluate(() => {
     const c = document.createElement('canvas');
@@ -43,7 +43,7 @@ test('Sicherung mit Bild auf leerem Gerät einlesen, danach neueren Stand ergän
   await feld(page).fill('Mit Bild und mehr Text');
   await sichere(page, zwei);
 
-  const neu = await (await browser.newContext({ ...info.project.use, baseURL })).newPage();
+  const neu = await (await browser.newContext({ ...info.project.use, baseURL, storageState })).newPage();
   await neu.goto('./');
   await lies(neu, eins);
   await expect(neu.getByRole('dialog', { name: 'Sicherung' })).toContainText('Sie enthält 1 Eintrag');
