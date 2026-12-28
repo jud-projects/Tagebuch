@@ -90,7 +90,7 @@ test('Datum springt über den Kalender, Eintrag öffnet zum Bearbeiten, Weiterle
   const feld = page.getByPlaceholder('Hier schreiben …');
   await feld.fill(`${await feld.inputValue()} Ergänzt`);
   await page.getByRole('button', { name: 'Weiterlesen' }).click();
-  await expect(page.getByText('Ergänzt')).toBeAttached();
+  await expect(buch(page).getByText('Ergänzt')).toBeAttached();
   const nachher = await oben(page);
   expect(nachher.text).toBe(`${vorher.text} Ergänzt`);
   expect(nachher.abstand).toBe(vorher.abstand);
@@ -98,7 +98,7 @@ test('Datum springt über den Kalender, Eintrag öffnet zum Bearbeiten, Weiterle
   await page.locator('.lesetext', { hasText: 'Ergänzt' }).click({ position: { x: 30, y: Math.max(5, 100 - vorher.abstand) } });
   await feld.fill('Ganz kurz');
   await page.getByRole('button', { name: 'Weiterlesen' }).click();
-  await expect(page.getByText('Ganz kurz')).toBeInViewport();
+  await expect(buch(page).getByText('Ganz kurz')).toBeInViewport();
   await page.getByRole('button', { name: 'Lesen beenden' }).click();
   await expect(page.getByRole('button', { name: 'Weiterlesen' })).toHaveCount(0);
 });
