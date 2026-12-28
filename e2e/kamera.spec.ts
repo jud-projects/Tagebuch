@@ -5,11 +5,29 @@ test.use({
   geolocation: { latitude: 47.8, longitude: 13.044 },
 });
 
+/** Die eingebaute Kamera öffnet sich über das Sprachkommando. */
+const kommandoFoto = async (page: import('@playwright/test').Page) => {
+  await page.getByRole('button', { name: 'Kommando', exact: true }).click();
+  await expect(page.getByText('Ich höre zu …')).toBeVisible();
+  await page.evaluate(() => (window as any).sprich('Mach ein Foto'));
+};
 const oeffneKamera = async (page: import('@playwright/test').Page) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.SpeechRecognition = w.webkitSpeechRecognition = class {
+      start() { w.r = this; setTimeout(() => (this as any).onstart?.(), 0); }
+      stop() {}
+      abort() {}
+    };
+    w.sprich = (transcript: string) => {
+      w.r.onresult({ results: [Object.assign([{ transcript }], { isFinal: true })] });
+      w.r.onend();
+    };
+  });
   await page.goto('./');
   await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
   await page.keyboard.type('Mit Foto');
-  await page.getByRole('button', { name: 'Kamera', exact: true }).click();
+  await kommandoFoto(page);
 };
 const nimmAuf = async (page: import('@playwright/test').Page) => {
   await page.getByRole('button', { name: 'Foto aufnehmen' }).click();
@@ -44,7 +62,7 @@ test('Standort auf Wunsch: Ort steht unter dem Bild', async ({ page, context }) 
   await page.getByRole('button', { name: 'Foto verwenden' }).click();
   await expect(page.locator('figcaption .ort')).toHaveText('Salzburg');
   // Die Wahl bleibt gemerkt.
-  await page.getByRole('button', { name: 'Kamera', exact: true }).click();
+  await kommandoFoto(page);
   await expect(page.getByRole('button', { name: 'Ort notieren: an' })).toBeVisible();
 });
 

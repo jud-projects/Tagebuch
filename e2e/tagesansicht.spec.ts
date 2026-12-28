@@ -15,7 +15,9 @@ test('schreiben, automatisch speichern, nach Neuladen noch da', async ({ page })
   // Sofort neu laden: Der Entwurf muss den Text retten.
   await page.reload();
   await expect(page.getByPlaceholder(feld)).toHaveValue('Ein schöner Spaziergang.');
-  await expect(page.getByLabel('Uhrzeit')).toHaveValue('10:15');
+  await expect(page.getByText('10:15 Uhr', { exact: true })).toBeVisible();
+  await expect(page.locator('.karte input[type=time]')).toHaveCount(0);
+  await expect(page.locator('.kartenknoepfe .knopf')).toHaveText([/Diktieren/, /Bilder/]);
   await expect(page.getByRole('status', { name: 'Speicherstatus' })).toHaveText('Auf diesem Gerät gespeichert');
 });
 

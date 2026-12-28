@@ -140,12 +140,7 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftr
   return (
     <article ref={karte} className={gesucht ? 'karte gesucht' : 'karte'}>
       <div className="kartenkopf">
-        <input
-          type="time"
-          aria-label="Uhrzeit"
-          value={eintrag.uhrzeit}
-          onChange={(ev) => ev.target.value && onAendern({ uhrzeit: ev.target.value })}
-        />
+        <p className="uhrzeit">{eintrag.uhrzeit} Uhr</p>
         <button className="rund leise" onClick={onLoeschen} aria-label="Eintrag löschen">
           <IconPapierkorb />
         </button>
@@ -194,9 +189,14 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftr
           {diktat.meldung}
         </p>
       )}
-      <button className="knopf diktieren" onClick={diktiere} disabled={diktat.aktiv}>
-        <IconMikrofon /> Diktieren
-      </button>
+      <div className="kartenknoepfe">
+        <button className="knopf diktieren" onClick={diktiere} disabled={diktat.aktiv}>
+          <IconMikrofon /> Diktieren
+        </button>
+        <button className="knopf" onClick={() => galerie.current!.click()}>
+          <IconBild /> Bilder
+        </button>
+      </div>
       {diktat.aktiv && (
         <div ref={leiste} className="diktatleiste" role="group" aria-label="Diktat">
           <p role="status">
@@ -208,14 +208,6 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftr
           </button>
         </div>
       )}
-      <div className="bildknoepfe">
-        <button className="knopf" onClick={() => galerie.current!.click()}>
-          <IconBild /> Bilder
-        </button>
-        <button className="knopf nurhandy" onClick={() => (navigator.mediaDevices ? setKameraOffen(true) : kamera.current!.click())}>
-          <IconKamera /> Kamera
-        </button>
-      </div>
       <input ref={galerie} type="file" accept={BILDARTEN} multiple hidden data-testid="galerie" onChange={(ev) => ausEingabe(ev.target)} />
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden data-testid="kamera" onChange={(ev) => ausEingabe(ev.target)} />
       {bildwahl && (

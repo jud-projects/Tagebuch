@@ -61,7 +61,7 @@ export function naechsterZeitpunkt(bisher: string, jetzt = Date.now()): string {
   return new Date(Math.max(jetzt, Date.parse(bisher) + 1)).toISOString();
 }
 
-export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'uhrzeit' | 'bilder' | 'fassungVon'>>): Eintrag {
+export function geaendert(e: Eintrag, neu: Partial<Pick<Eintrag, 'text' | 'bilder' | 'fassungVon'>>): Eintrag {
   return { ...e, ...neu, geaendert: naechsterZeitpunkt(e.geaendert), stand: naechsterStand(e.stand) };
 }
 
