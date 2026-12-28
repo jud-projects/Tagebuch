@@ -5,7 +5,7 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder und die Veröffentlichung**.
+> Die App entsteht in Etappen. Fertig sind bisher **Tagesansicht, Texteinträge, Bilder, Diktat und die Veröffentlichung**.
 > Einträge liegen im Moment **nur auf dem jeweiligen Gerät**. Werden die Browserdaten gelöscht oder geht das Handy
 > verloren, sind sie weg. Bitte vorerst nur zum Ausprobieren verwenden.
 
@@ -28,6 +28,8 @@ ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings
 - Aufnahmeort und Aufnahmezeit eines Fotos stehen als Bildunterschrift im Tagebuch. Den Ortsnamen sucht die App auf
   dem Gerät, die Position wird an keinen Dienst geschickt.
 - Die Kamera in der App notiert den Standort nur, wenn man das dort einschaltet.
+- Das Diktat nutzt die Spracherkennung des Browsers. Chrome kann Gesprochenes dafür an Google-Server übertragen. Die App
+  speichert keinen Ton.
 - Keine Werbung, keine Analyse-Dienste, kein Tracking.
 - Dieses Repository ist öffentlich. **Niemals** echte Einträge, Exporte oder persönliche Angaben hochladen.
 - Unter demselben GitHub-Konto keine fremden Web-Apps veröffentlichen: Alle Seiten eines Kontos teilen sich den

@@ -16,7 +16,7 @@ test('schreiben, automatisch speichern, nach Neuladen noch da', async ({ page })
   await page.reload();
   await expect(page.getByPlaceholder(feld)).toHaveValue('Ein schöner Spaziergang.');
   await expect(page.getByLabel('Uhrzeit')).toHaveValue('10:15');
-  await expect(page.getByRole('status')).toHaveText('Auf diesem Gerät gespeichert');
+  await expect(page.getByRole('status', { name: 'Speicherstatus' })).toHaveText('Auf diesem Gerät gespeichert');
 });
 
 test('rückwirkend schreiben und über den Kalender wiederfinden', async ({ page }) => {
@@ -71,6 +71,8 @@ for (const breite of [320, 412]) {
     await page.getByRole('button', { name: 'Vorheriger Tag' }).click();
     await expect(page.getByRole('button', { name: 'Heute', exact: true })).toBeVisible();
     // Fester Vergleichswert: innerWidth wächst in der Handy-Simulation mit zu breitem Inhalt mit.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite);
+    await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite);
     await page.getByRole('button', { name: 'Kalender', exact: true }).click();
     const dialog = await page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth);

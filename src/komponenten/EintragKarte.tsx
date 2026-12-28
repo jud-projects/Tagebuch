@@ -3,10 +3,13 @@ import { BildNichtLesbar } from '../daten/bilder';
 import type { Datenbank } from '../daten/datenbank';
 import type { geaendert, Eintrag } from '../daten/typen';
 import type { Position } from '../lib/kameradaten';
+import { setzeEin } from '../lib/diktattext';
+import type { Einstellungen } from '../lib/einstellungen';
 import { aufnahmeort, aufnahmetag } from '../lib/unterschrift';
 import { BildAnzeige } from './BildAnzeige';
 import { Kamera } from './Kamera';
-import { IconBild, IconKamera, IconPapierkorb } from './Icons';
+import { IconBild, IconKamera, IconMikrofon, IconPapierkorb } from './Icons';
+import { useDiktat } from './useDiktat';
 
 // Androids Fotoauswahl entfernt den Aufnahmeort. Mit einem zusätzlichen allgemeinen Dateityp öffnet
 // Chrome stattdessen die normale Dateiauswahl, die das unveränderte Foto liefert.
@@ -15,6 +18,7 @@ const BILDARTEN = /Android/.test(navigator.userAgent) ? 'image/*,application/oct
 interface Props {
   db: Datenbank;
   eintrag: Eintrag;
+  einstellungen: Einstellungen;
   fokus: boolean;
   onAendern: (neu: Parameters<typeof geaendert>[1]) => void;
   onBild: (datei: Blob, ebenAufgenommen: boolean, standort?: Promise<Position>) => Promise<void>;
@@ -22,7 +26,7 @@ interface Props {
   onLoeschen: () => void;
 }
 
-export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
+export function EintragKarte({ db, eintrag, einstellungen, fokus, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
   const feld = useRef<HTMLTextAreaElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const kamera = useRef<HTMLInputElement>(null);
@@ -30,6 +34,35 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
   const [offen, setOffen] = useState(0);
   const [meldung, setMeldung] = useState('');
   const bilder = eintrag.bilder ?? [];
+  const diktat = useDiktat();
+  // Merkt sich die Schreibmarke, weil das Feld beim Antippen des Mikrofons den Fokus verliert.
+  const marke = useRef<number | null>(null);
+  const leiste = useRef<HTMLDivElement>(null);
+
+  const diktiere = () => {
+    const text = eintrag.text;
+    const stelle = Math.min(marke.current ?? text.length, text.length);
+    const danach = text.slice(stelle);
+    feld.current!.blur(); // Tastatur weg, damit der Text sichtbar bleibt
+    diktat.starte({
+      davor: text.slice(0, stelle),
+      einstellungen,
+      onText: (bisMarke) => {
+        const neu = setzeEin(bisMarke, danach);
+        marke.current = neu.marke;
+        onAendernRef.current({ text: neu.text });
+      },
+    });
+  };
+  const onAendernRef = useRef(onAendern);
+  onAendernRef.current = onAendern;
+
+  useEffect(() => {
+    // Die zuletzt gesprochene Zeile soll über der Diktatleiste sichtbar bleiben.
+    if (!diktat.aktiv || marke.current !== eintrag.text.length) return;
+    const verdeckt = feld.current!.getBoundingClientRect().bottom + 16 - leiste.current!.getBoundingClientRect().top;
+    if (verdeckt > 0) window.scrollBy(0, verdeckt);
+  }, [diktat.aktiv, eintrag.text]);
 
   // Das Textfeld wächst mit dem Text.
   useLayoutEffect(() => {
@@ -96,7 +129,14 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
         aria-label={`Eintrag von ${eintrag.uhrzeit} Uhr`}
         placeholder="Hier schreiben …"
         value={eintrag.text}
-        onChange={(ev) => onAendern({ text: ev.target.value })}
+        onSelect={(ev) => {
+          if (!diktat.aktiv) marke.current = ev.currentTarget.selectionStart;
+        }}
+        onChange={(ev) => {
+          diktat.brichAb(); // Wer tippt, möchte nicht gleichzeitig diktieren.
+          marke.current = ev.target.selectionStart;
+          onAendern({ text: ev.target.value });
+        }}
       />
       {bilder.length > 0 && (
         <div className="bilder">
@@ -124,6 +164,25 @@ export function EintragKarte({ db, eintrag, fokus, onAendern, onBild, onBildOeff
         <p className="hinweis warnung" role="alert">
           {meldung}
         </p>
+      )}
+      {diktat.meldung && (
+        <p className="hinweis warnung" role="alert">
+          {diktat.meldung}
+        </p>
+      )}
+      <button className="knopf diktieren" onClick={diktiere} disabled={diktat.aktiv}>
+        <IconMikrofon /> Diktieren
+      </button>
+      {diktat.aktiv && (
+        <div ref={leiste} className="diktatleiste" role="group" aria-label="Diktat">
+          <p role="status">
+            <span className={`puls ${diktat.phase}`} />
+            {{ startet: 'Einen Moment …', hoert: 'Ich höre zu …', endet: 'Wird fertig geschrieben …', aus: '' }[diktat.phase]}
+          </p>
+          <button className="knopf haupt" onClick={diktat.beende} disabled={diktat.phase === 'endet'}>
+            Diktat beenden
+          </button>
+        </div>
       )}
       <div className="bildknoepfe">
         <button className="knopf" onClick={() => galerie.current!.click()}>

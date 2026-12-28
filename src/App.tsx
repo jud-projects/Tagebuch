@@ -6,8 +6,10 @@ import { geaendert, istLeer, neuerEintrag, sortiert, type BildVerweis, type Eint
 import { Bildansicht } from './komponenten/Bildansicht';
 import { Bestaetigung } from './komponenten/Bestaetigung';
 import { EintragKarte } from './komponenten/EintragKarte';
-import { IconKalender, IconLinks, IconPlus, IconRechts } from './komponenten/Icons';
+import { IconKalender, IconLinks, IconPlus, IconRechts, IconRegler } from './komponenten/Icons';
+import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
+import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
 import { ortsname } from './lib/orte';
@@ -40,6 +42,8 @@ export function App({ db, autosave, kanal }: Props) {
   }, []);
   const [offenesBild, setOffenesBild] = useState<{ eintragId: string; bildId: string } | null>(null);
   const [kalenderOffen, setKalenderOffen] = useState(false);
+  const [einstellungenOffen, setEinstellungenOffen] = useState(false);
+  const [einstellungen, setEinstellungen] = useState(ladeEinstellungen);
   const [zuLoeschen, setZuLoeschen] = useState<Eintrag | null>(null);
   const [fokus, setFokus] = useState<string | null>(null);
   const status = useSyncExternalStore(autosave.beobachte, () => autosave.status);
@@ -171,9 +175,14 @@ export function App({ db, autosave, kanal }: Props) {
   return (
     <div className="app">
       <header>
-        <p className={`status ${status}`} role="status">
-          {STATUSTEXT[status]}
-        </p>
+        <div className="kopfzeile">
+          <p className={`status ${status}`} role="status" aria-label="Speicherstatus">
+            {STATUSTEXT[status]}
+          </p>
+          <button className="rund leise" onClick={() => setEinstellungenOffen(true)} aria-label="Einstellungen">
+            <IconRegler />
+          </button>
+        </div>
         <div className="tagwahl">
           <button className="rund" onClick={() => setTag(verschiebe(tag, -1))} aria-label="Vorheriger Tag">
             <IconLinks />
@@ -199,6 +208,7 @@ export function App({ db, autosave, kanal }: Props) {
             key={e.id}
             db={db}
             eintrag={e}
+            einstellungen={einstellungen}
             fokus={fokus === e.id}
             onAendern={(neu) => aendere(e.id, neu)}
             onBild={(datei, eben, standort) => fuegeBildHinzu(e, datei, eben, standort)}
@@ -246,6 +256,16 @@ export function App({ db, autosave, kanal }: Props) {
           }
           onLoeschen={(bildId) => void loescheBild(bildEintrag, bildId)}
           onZu={() => setOffenesBild(null)}
+        />
+      )}
+      {einstellungenOffen && (
+        <Einstellungsseite
+          werte={einstellungen}
+          onAendern={(neu) => {
+            setEinstellungen(neu);
+            speichereEinstellungen(neu);
+          }}
+          onZu={() => setEinstellungenOffen(false)}
         />
       )}
       {zuLoeschen && (

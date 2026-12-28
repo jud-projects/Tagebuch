@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 test('Bilder ohne Text: verkleinert, nach Neuladen da, im Kalender markiert', async ({ page }) => {
   await page.getByTestId('galerie').setInputFiles([await malBild(page, 3000, 1500), await malBild(page, 600, 400, '#a53')]);
   await expect(page.locator('.bilder img')).toHaveCount(2);
-  await expect(page.getByRole('status')).toHaveText('Auf diesem Gerät gespeichert');
+  await expect(page.getByRole('status', { name: 'Speicherstatus' })).toHaveText('Auf diesem Gerät gespeichert');
   const masse = (await gespeicherteBilder(page)).map((b) => `${b.breite}x${b.hoehe} ${b.typ}`).sort();
   expect(masse).toEqual(['2000x1000 image/jpeg', '600x400 image/jpeg']);
   await page.reload();
