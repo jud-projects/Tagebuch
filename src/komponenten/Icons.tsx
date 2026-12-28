@@ -17,4 +17,5 @@ export const IconOrt = () => <Icon><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 1
 export const IconWechseln = () => <Icon><path d="M4 11a8 8 0 0 1 14-4.5L20 8.5M20 4v4.5h-4.5M20 13a8 8 0 0 1-14 4.5L4 15.5M4 20v-4.5h4.5" /></Icon>;
 export const IconMikrofon = () => <Icon><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></Icon>;
 export const IconRegler = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Icon>;
+export const IconSuche = () => <Icon><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></Icon>;
 export const IconZu = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>;

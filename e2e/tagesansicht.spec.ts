@@ -69,11 +69,14 @@ for (const breite of [320, 412]) {
   test(`nichts ragt über den Bildschirmrand (${breite} px)`, async ({ page }) => {
     await page.setViewportSize({ width: breite, height: 700 });
     await page.getByRole('button', { name: 'Vorheriger Tag' }).click();
-    await expect(page.getByRole('button', { name: 'Heute', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Zurück zu heute' })).toBeVisible();
     // Fester Vergleichswert: innerWidth wächst in der Handy-Simulation mit zu breitem Inhalt mit.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite);
     await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(breite);
+    // Auch innerhalb der Knöpfe darf keine Beschriftung abgeschnitten sein.
+    const abgeschnitten = await page.locator('button.knopf').evaluateAll((k) => k.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+    expect(abgeschnitten).toEqual([]);
     await page.getByRole('button', { name: 'Kalender', exact: true }).click();
     const dialog = await page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth);
     expect(dialog).toBeLessThanOrEqual(0);

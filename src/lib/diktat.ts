@@ -30,6 +30,15 @@ export const FEHLERTEXT: Record<Diktatfehler, string> = {
   stille: 'Das Diktat wurde beendet, weil länger nichts zu hören war.',
 };
 
+/** Übersetzt die Fehlerkennungen des Browsers. "no-speech" und "aborted" sind keine Fehler. */
+export function fehlerAus(error: string, online: boolean): Diktatfehler | undefined {
+  if (error === 'not-allowed' || error === 'service-not-allowed') return 'gesperrt';
+  if (error === 'audio-capture') return 'mikrofon';
+  if (error === 'network') return online ? 'dienst' : 'offline';
+  if (error === 'language-not-supported') return 'sprache';
+  return undefined;
+}
+
 export function holeErkenner(): (() => Erkenner) | null {
   const f = window as unknown as Record<string, (new () => Erkenner) | undefined>;
   const Klasse = f.SpeechRecognition ?? f.webkitSpeechRecognition;
@@ -127,12 +136,7 @@ export class Diktat {
       if (beenden && alle.at(-1)?.isFinal) this.beende();
     };
     r.onerror = ({ error }) => {
-      if (this.erkenner !== r) return;
-      if (error === 'not-allowed' || error === 'service-not-allowed') fehler = 'gesperrt';
-      else if (error === 'audio-capture') fehler = 'mikrofon';
-      else if (error === 'network') fehler = this.o.istOnline() ? 'dienst' : 'offline';
-      else if (error === 'language-not-supported') fehler = 'sprache';
-      // "no-speech" und "aborted" sind normale Sprechpausen.
+      if (this.erkenner === r) fehler ??= fehlerAus(error, this.o.istOnline());
     };
     r.onend = () => {
       if (this.erkenner !== r) return;

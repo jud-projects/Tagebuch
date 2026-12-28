@@ -20,13 +20,15 @@ interface Props {
   eintrag: Eintrag;
   einstellungen: Einstellungen;
   fokus: boolean;
+  /** Aus der Suche geöffnet: hinscrollen und kurz hervorheben. */
+  gesucht: boolean;
   onAendern: (neu: Parameters<typeof geaendert>[1]) => void;
   onBild: (datei: Blob, ebenAufgenommen: boolean, standort?: Promise<Position>) => Promise<void>;
   onBildOeffnen: (id: string) => void;
   onLoeschen: () => void;
 }
 
-export function EintragKarte({ db, eintrag, einstellungen, fokus, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
+export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, onAendern, onBild, onBildOeffnen, onLoeschen }: Props) {
   const feld = useRef<HTMLTextAreaElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const kamera = useRef<HTMLInputElement>(null);
@@ -89,6 +91,11 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, onAendern, onB
     void nimmBilder(dateien, eingabe === kamera.current);
   };
 
+  const karte = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (gesucht) karte.current!.scrollIntoView({ block: 'start' });
+  }, [gesucht]);
+
   const nimmBilder = async (dateien: Blob[], ebenAufgenommen: boolean, standort?: Promise<Position>) => {
     if (!dateien.length) return;
     setMeldung('');
@@ -112,7 +119,7 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, onAendern, onB
   };
 
   return (
-    <article className="karte">
+    <article ref={karte} className={gesucht ? 'karte gesucht' : 'karte'}>
       <div className="kartenkopf">
         <input
           type="time"

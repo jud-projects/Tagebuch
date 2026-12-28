@@ -31,6 +31,10 @@ export class Datenbank {
     return sortiert(alle.filter((e) => !e.geloescht));
   }
 
+  async alleEintraege(): Promise<Eintrag[]> {
+    return (await this.db.getAll('eintraege')).filter((e) => !e.geloescht);
+  }
+
   /** Einschließlich Löschmarkierungen. */
   hole(id: string): Promise<Eintrag | undefined> {
     return this.db.get('eintraege', id);

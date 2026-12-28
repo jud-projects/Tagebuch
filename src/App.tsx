@@ -6,13 +6,15 @@ import { geaendert, istLeer, neuerEintrag, sortiert, type BildVerweis, type Eint
 import { Bildansicht } from './komponenten/Bildansicht';
 import { Bestaetigung } from './komponenten/Bestaetigung';
 import { EintragKarte } from './komponenten/EintragKarte';
-import { IconKalender, IconLinks, IconPlus, IconRechts, IconRegler } from './komponenten/Icons';
+import { IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
 import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
+import { Suche } from './komponenten/Suche';
 import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
 import { ortsname } from './lib/orte';
+import { LEERE_SUCHE } from './lib/suche';
 
 const STATUSTEXT = {
   gespeichert: 'Auf diesem Gerät gespeichert',
@@ -46,6 +48,10 @@ export function App({ db, autosave, kanal }: Props) {
   const [einstellungen, setEinstellungen] = useState(ladeEinstellungen);
   const [zuLoeschen, setZuLoeschen] = useState<Eintrag | null>(null);
   const [fokus, setFokus] = useState<string | null>(null);
+  const [gesucht, setGesucht] = useState<string | null>(null);
+  const [sucheOffen, setSucheOffen] = useState(false);
+  // Bleibt erhalten, damit man nach einem Treffer zur Trefferliste zurückkehren kann.
+  const [anfrage, setAnfrage] = useState(LEERE_SUCHE);
   const status = useSyncExternalStore(autosave.beobachte, () => autosave.status);
   const aktuellerTag = useRef(tag);
   aktuellerTag.current = tag;
@@ -97,6 +103,12 @@ export function App({ db, autosave, kanal }: Props) {
       window.removeEventListener('pagehide', sichern);
     };
   }, [autosave, bezug, kanal, lade]);
+
+  const gehe = (ziel: Tag, eintragId: string | null = null) => {
+    setFokus(null);
+    setGesucht(eintragId);
+    setTag(ziel);
+  };
 
   const uebernimm = (e: Eintrag) => {
     setInhalt((i) => i && { ...i, eintraege: i.eintraege.map((x) => (x.id === e.id ? e : x)) });
@@ -184,17 +196,22 @@ export function App({ db, autosave, kanal }: Props) {
           </button>
         </div>
         <div className="tagwahl">
-          <button className="rund" onClick={() => setTag(verschiebe(tag, -1))} aria-label="Vorheriger Tag">
+          <button className="rund" onClick={() => gehe(verschiebe(tag, -1))} aria-label="Vorheriger Tag">
             <IconLinks />
           </button>
           <button className="datum" onClick={() => setKalenderOffen(true)} aria-label={`${wochentag(tag)}, ${datumLang(tag)}. Kalender öffnen`}>
             <span className="wochentag">{nah ? `${nah}, ${wochentag(tag)}` : wochentag(tag)}</span>
             <span className="datumzahl">{datumLang(tag)}</span>
           </button>
-          <button className="rund" onClick={() => setTag(verschiebe(tag, 1))} aria-label="Nächster Tag">
+          <button className="rund" onClick={() => gehe(verschiebe(tag, 1))} aria-label="Nächster Tag">
             <IconRechts />
           </button>
         </div>
+        {tag !== bezug && (
+          <button className="heute" onClick={() => gehe(bezug)}>
+            Zurück zu heute
+          </button>
+        )}
       </header>
 
       <main>
@@ -210,6 +227,7 @@ export function App({ db, autosave, kanal }: Props) {
             eintrag={e}
             einstellungen={einstellungen}
             fokus={fokus === e.id}
+            gesucht={gesucht === e.id}
             onAendern={(neu) => aendere(e.id, neu)}
             onBild={(datei, eben, standort) => fuegeBildHinzu(e, datei, eben, standort)}
             onBildOeffnen={(bildId) => setOffenesBild({ eintragId: e.id, bildId })}
@@ -222,11 +240,9 @@ export function App({ db, autosave, kanal }: Props) {
         <button className="knopf" onClick={() => setKalenderOffen(true)}>
           <IconKalender /> Kalender
         </button>
-        {tag !== bezug && (
-          <button className="knopf" onClick={() => setTag(bezug)}>
-            Heute
-          </button>
-        )}
+        <button className="knopf" onClick={() => setSucheOffen(true)}>
+          <IconSuche /> Suche
+        </button>
         <button className="knopf haupt" onClick={legeAn} disabled={!eintraege}>
           <IconPlus /> Neuer Eintrag
         </button>
@@ -239,7 +255,7 @@ export function App({ db, autosave, kanal }: Props) {
           heute={bezug}
           vorher={() => autosave.sichere()}
           onWahl={(t) => {
-            setTag(t);
+            gehe(t);
             setKalenderOffen(false);
           }}
           onZu={() => setKalenderOffen(false)}
@@ -256,6 +272,23 @@ export function App({ db, autosave, kanal }: Props) {
           }
           onLoeschen={(bildId) => void loescheBild(bildEintrag, bildId)}
           onZu={() => setOffenesBild(null)}
+        />
+      )}
+      {sucheOffen && (
+        <Suche
+          anfrage={anfrage}
+          heute={bezug}
+          sprache={einstellungen.sprache}
+          ladeAlle={async () => {
+            await autosave.sichere();
+            return db.alleEintraege();
+          }}
+          onAnfrage={setAnfrage}
+          onWahl={(e) => {
+            setSucheOffen(false);
+            gehe(e.tag, e.id);
+          }}
+          onZu={() => setSucheOffen(false)}
         />
       )}
       {einstellungenOffen && (
