@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const feld = 'Hier schreiben …';
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-28T10:15:00'));
+  await page.clock.setFixedTime(new Date('2026-12-28T10:15:00+01:00'));
   await page.goto('./');
 });
 
@@ -48,7 +48,7 @@ test('zwei Fenster überschreiben sich nicht', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
   await page.keyboard.type('Eins');
   const zweites = await context.newPage();
-  await zweites.clock.setFixedTime(new Date('2026-12-28T10:16:00'));
+  await zweites.clock.setFixedTime(new Date('2026-12-28T10:16:00+01:00'));
   await zweites.goto('./');
   await zweites.getByPlaceholder(feld).fill('Eins und zwei');
   await expect(page.getByPlaceholder(feld)).toHaveValue('Eins und zwei');
