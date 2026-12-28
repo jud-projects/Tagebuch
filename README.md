@@ -5,8 +5,8 @@ funktioniert auch ohne Internet.
 
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
-> Die App entsteht in Etappen. Fertig sind bisher Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos,
-> Sicherung, Abgleich über Google Drive und App-Sperre. Es fehlt noch der Ordner auf dem Computer als Speicherort.
+> Fertig sind Tagesansicht, Leseansicht, Bilder, Diktat, Suche, Sprachkommandos, Sicherung, Abgleich über Google Drive und
+> App-Sperre.
 >
 > Google Drive erscheint in der App erst, wenn die [Google-Kennung](#google-drive-einrichten) eingetragen ist. Bis dahin
 > liegen Einträge **nur auf dem jeweiligen Gerät**.
@@ -33,6 +33,11 @@ in der Zwischenzeit auf dem Gerät gespeichert.
 
 In Google Drive liegt der Ordner `Tagebuch` mit den Einträgen, den Bildern und der Datei `Tagebuch zum Lesen.txt`. Bitte dort
 nichts von Hand ändern.
+
+## Alles am Stück lesen
+
+Das **Buch-Symbol** oben links zeigt alle Einträge fortlaufend, die ältesten oben. Ein Tipp auf das Datum springt zu einem anderen
+Tag, ein Tipp auf einen Eintrag öffnet ihn zum Bearbeiten. **Weiterlesen** führt danach an dieselbe Stelle zurück.
 
 ## Sichern und wiederherstellen
 

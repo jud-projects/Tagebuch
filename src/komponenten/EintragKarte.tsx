@@ -5,8 +5,7 @@ import type { geaendert, Eintrag } from '../daten/typen';
 import type { Position } from '../lib/kameradaten';
 import { setzeEin } from '../lib/diktattext';
 import type { Einstellungen } from '../lib/einstellungen';
-import { aufnahmeort, aufnahmetag } from '../lib/unterschrift';
-import { BildAnzeige } from './BildAnzeige';
+import { Bilderreihe } from './Bilderreihe';
 import { Dialog } from './Dialog';
 import { Kamera } from './Kamera';
 import { IconBild, IconKamera, IconMikrofon, IconPapierkorb } from './Icons';
@@ -178,21 +177,7 @@ export function EintragKarte({ db, eintrag, einstellungen, fokus, gesucht, auftr
         }}
       />
       {bilder.length > 0 && (
-        <div className="bilder">
-          {bilder.map((b, i) => (
-            <figure key={b.id}>
-              <button onClick={() => onBildOeffnen(b.id)} aria-label={`Bild ${i + 1} von ${bilder.length} öffnen`}>
-                <BildAnzeige db={db} id={b.id} art="vorschau" text="" />
-              </button>
-              {(aufnahmetag(b) || aufnahmeort(b)) && (
-                <figcaption>
-                  {aufnahmeort(b) && <span className="ort">{aufnahmeort(b)}</span>}
-                  {aufnahmetag(b) && <span>{aufnahmetag(b)}</span>}
-                </figcaption>
-              )}
-            </figure>
-          ))}
-        </div>
+        <Bilderreihe db={db} bilder={bilder} onOeffnen={onBildOeffnen} />
       )}
       {offen > 0 && (
         <p className="hinweis" aria-live="polite">

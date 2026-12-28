@@ -8,10 +8,11 @@ import { Bestaetigung } from './komponenten/Bestaetigung';
 import { EintragKarte, type Auftrag } from './komponenten/EintragKarte';
 import { Kommandofenster } from './komponenten/Kommandofenster';
 import { Dialog } from './komponenten/Dialog';
-import { IconBefehl, IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
+import { IconBefehl, IconBuch, IconKalender, IconLinks, IconPlus, IconRechts, IconRegler, IconSuche } from './komponenten/Icons';
 import { Einstellungsseite } from './komponenten/Einstellungsseite';
 import { Kalender } from './komponenten/Kalender';
 import { Sicherungsbereich } from './komponenten/Sicherungsbereich';
+import { Leseansicht, type Lesestelle } from './komponenten/Leseansicht';
 import { Ortsbereich, Willkommen } from './komponenten/Ortswahl';
 import { Statuszeile } from './komponenten/Statuszeile';
 import { Suche } from './komponenten/Suche';
@@ -63,6 +64,9 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
   const [sucheOffen, setSucheOffen] = useState(false);
   // Bleibt erhalten, damit man nach einem Treffer zur Trefferliste zurückkehren kann.
   const [anfrage, setAnfrage] = useState('');
+  const [lesen, setLesen] = useState<Lesestelle | null>(null);
+  /** Hier ging es aus der Leseansicht in die Tagesansicht. */
+  const [lesezeichen, setLesezeichen] = useState<Lesestelle | null>(null);
   const [sucheOhneTastatur, setSucheOhneTastatur] = useState(false);
   const [kommando, setKommando] = useState<'hoeren' | 'hilfe' | null>(null);
   const [meldung, setMeldung] = useState<{ text: string } | null>(null);
@@ -279,6 +283,9 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
     <div className="app">
       <header>
         <div className="kopfzeile">
+          <button className="rund leise" data-erneuern onClick={() => setLesen({ tag, oben: 0 })} aria-label="Alles lesen">
+            <IconBuch />
+          </button>
           <Statuszeile autosave={autosave} ort={ort} />
           <button className="rund leise" onClick={() => setEinstellungenOffen(true)} aria-label="Einstellungen">
             <IconRegler />
@@ -296,11 +303,18 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
             <IconRechts />
           </button>
         </div>
-        {tag !== bezug && (
-          <button className="heute" data-erneuern onClick={() => gehe(bezug)}>
-            Zurück zu heute
-          </button>
-        )}
+        <div className="ruecksprung">
+          {lesezeichen?.tag === tag && (
+            <button className="heute" onClick={() => setLesen(lesezeichen)}>
+              Weiterlesen
+            </button>
+          )}
+          {tag !== bezug && (
+            <button className="heute" data-erneuern onClick={() => gehe(bezug)}>
+              Zurück zu heute
+            </button>
+          )}
+        </div>
       </header>
 
       <main>
@@ -438,6 +452,28 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
             gehe(e.tag, e.id);
           }}
           onZu={() => setSucheOffen(false)}
+        />
+      )}
+      {lesen && (
+        <Leseansicht
+          db={db}
+          start={lesen}
+          heute={bezug}
+          ladeAlle={async () => {
+            await autosave.sichere();
+            return db.alleEintraege();
+          }}
+          sichere={() => autosave.sichere()}
+          beiNeuem={beiNeuem}
+          onWahl={(e, stelle) => {
+            setLesen(null);
+            setLesezeichen(stelle);
+            gehe(e.tag, e.id);
+          }}
+          onZu={() => {
+            setLesen(null);
+            setLesezeichen(null);
+          }}
         />
       )}
       {einstellungenOffen && (

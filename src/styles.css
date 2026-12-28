@@ -37,7 +37,7 @@ header {
 }
 .kopfzeile { display: flex; align-items: center; }
 .kopfzeile .rund { margin: -0.3rem 0; }
-.status { flex: 1; padding-left: 3rem; text-align: center; font-size: 0.82rem; color: var(--leise); }
+.status { flex: 1; text-align: center; font-size: 0.82rem; color: var(--leise); }
 .status::before {
   content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.45rem;
   border-radius: 50%; background: light-dark(#4d8059, #93c79d);
@@ -182,7 +182,8 @@ main:has(.diktatleiste) { padding-bottom: 12rem; }
 .wahl input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--akzent); }
 .wahl small { display: block; font-size: 0.85rem; line-height: 1.4; color: var(--leise); }
 
-.heute { display: block; min-height: 2.6rem; margin: 0.3rem auto 0; padding: 0 1.2rem; border: 1px solid var(--linie); border-radius: 1.3rem; background: var(--karte); color: var(--akzent); font-size: 0.9rem; font-weight: 600; }
+.ruecksprung { display: flex; justify-content: center; gap: 0.5rem; }
+.heute { display: block; min-height: 2.6rem; margin: 0.3rem 0 0; padding: 0 1.2rem; border: 1px solid var(--linie); border-radius: 1.3rem; background: var(--karte); color: var(--akzent); font-size: 0.9rem; font-weight: 600; }
 
 .seite { width: min(44rem, 100vw); height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: var(--grund); }
 .seite > .dialoginhalt { padding: 0 1rem 1.5rem; gap: 0.8rem; }
@@ -264,3 +265,20 @@ form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
 .wahl input[role='switch']::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--karte); transition: left 0.2s; }
 .wahl input[role='switch']:checked { background: var(--akzent); }
 .wahl input[role='switch']:checked::after { left: 1.45rem; }
+
+/* Leseansicht */
+.lesen { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: var(--grund); overflow: hidden; }
+.lesen > .dialoginhalt { display: block; position: relative; height: 100%; max-width: 44rem; margin: 0 auto; padding: 0; }
+.lesezu { position: absolute; z-index: 2; top: calc(0.45rem + env(safe-area-inset-top)); right: 1rem; }
+/* Beim Nachladen hält die App die Stelle selbst fest. */
+.lesebuch { height: 100%; overflow-y: auto; overflow-anchor: none; outline: 0; padding-bottom: 3rem; }
+.lesebuch .leer { min-height: 100%; padding: 2rem; }
+.lesebuch h2 { position: sticky; z-index: 1; top: 0; padding: env(safe-area-inset-top) 1rem 0; background: var(--grund); border-bottom: 1px solid var(--linie); font-size: 1.1rem; }
+.lesebuch h2 button { display: flex; align-items: center; gap: 0.8rem; min-height: 3.9rem; padding: 0; border: 0; background: none; text-align: left; font: inherit; }
+.lesebuch h2 small { display: block; font: 600 0.85rem var(--schrift); color: var(--akzent); }
+.lesebuch h2 .icon { width: 1.2rem; color: var(--leise); }
+.lesebuch article { padding: 0.9rem 1rem 1.3rem; }
+.lesebuch article + article { border-top: 1px dashed var(--linie); }
+.lesebuch .bilder { margin-right: 0; }
+.lesetext { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font: 1.12rem/1.65 var(--buch); }
+.lesetext small { display: block; font: 600 0.88rem var(--schrift); color: var(--leise); margin-bottom: 0.2rem; }

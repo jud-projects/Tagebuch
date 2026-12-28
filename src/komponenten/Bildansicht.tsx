@@ -12,8 +12,9 @@ interface Props {
   bilder: BildVerweis[];
   bildId: string;
   onWechsel: (id: string) => void;
-  onOrt: (id: string, ort: string) => void;
-  onLoeschen: (id: string) => void;
+  /** Ohne diese beiden lässt sich das Bild nur ansehen. */
+  onOrt?: (id: string, ort: string) => void;
+  onLoeschen?: (id: string) => void;
   onZu: () => void;
 }
 
@@ -31,9 +32,13 @@ export function Bildansicht({ db, bilder, bildId, onWechsel, onOrt, onLoeschen, 
   return (
     <Dialog titel="Bild" klasse="bildansicht" onZu={onZu}>
       <div className="bildkopf">
-        <button className="rund" onClick={() => setFrage(true)} aria-label="Bild löschen">
-          <IconPapierkorb />
-        </button>
+        {onLoeschen ? (
+          <button className="rund" onClick={() => setFrage(true)} aria-label="Bild löschen">
+            <IconPapierkorb />
+          </button>
+        ) : (
+          <span className="platz" />
+        )}
         <span>{bilder.length > 1 && `${i + 1} von ${bilder.length}`}</span>
         <button className="rund" onClick={onZu} aria-label="Bild schließen" autoFocus>
           <IconZu />
@@ -57,15 +62,19 @@ export function Bildansicht({ db, bilder, bildId, onWechsel, onOrt, onLoeschen, 
         <BildAnzeige db={db} id={bilder[i].id} art="daten" text={`Bild ${i + 1} von ${bilder.length}`} />
       </div>
       <div className="unterschrift">
-        <input
-          type="text"
-          aria-label="Aufnahmeort"
-          placeholder="Ort ergänzen …"
-          enterKeyHint="done"
-          value={aufnahmeort(bilder[i])}
-          onChange={(ev) => onOrt(bilder[i].id, ev.target.value)}
-          onKeyDown={(ev) => ev.key === 'Enter' && ev.currentTarget.blur()}
-        />
+        {onOrt ? (
+          <input
+            type="text"
+            aria-label="Aufnahmeort"
+            placeholder="Ort ergänzen …"
+            enterKeyHint="done"
+            value={aufnahmeort(bilder[i])}
+            onChange={(ev) => onOrt(bilder[i].id, ev.target.value)}
+            onKeyDown={(ev) => ev.key === 'Enter' && ev.currentTarget.blur()}
+          />
+        ) : (
+          aufnahmeort(bilder[i])
+        )}
         {aufnahmezeit(bilder[i]) && <p>{aufnahmezeit(bilder[i])}</p>}
       </div>
       {bilder.length > 1 && (
@@ -78,7 +87,7 @@ export function Bildansicht({ db, bilder, bildId, onWechsel, onOrt, onLoeschen, 
           </button>
         </div>
       )}
-      {frage && (
+      {frage && onLoeschen && (
         <Bestaetigung
           titel="Bild löschen?"
           text="Das Bild wird aus dem Tagebuch entfernt. In deiner Galerie ändert sich nichts."

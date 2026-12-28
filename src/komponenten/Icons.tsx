@@ -19,4 +19,5 @@ export const IconMikrofon = () => <Icon><rect x="9" y="3" width="6" height="11" 
 export const IconRegler = () => <Icon><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></Icon>;
 export const IconSuche = () => <Icon><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></Icon>;
 export const IconBefehl = () => <Icon><path d="M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-8l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z" /><path d="M8 10v2.5M12 8.5V14M16 10v2.5" /></Icon>;
+export const IconBuch = () => <Icon><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20" /></Icon>;
 export const IconZu = () => <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>;
