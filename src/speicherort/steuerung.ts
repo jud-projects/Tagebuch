@@ -32,7 +32,13 @@ export class Speicherort {
   private naechsterVersuch = 0;
   private zuhoerer = new Set<() => void>();
 
-  constructor(db: Datenbank, sichere: () => Promise<unknown>, nachNeuem: () => void) {
+  constructor(
+    db: Datenbank,
+    sichere: () => Promise<unknown>,
+    nachNeuem: () => void,
+    /** Googles Fenster verdeckt gleich die App. */
+    private vorFenster: () => void = () => {},
+  ) {
     const g = localStorage.getItem(SCHLUESSEL);
     this.ort = g === 'geraet' || (g === 'drive' && this.driveMoeglich) ? g : null;
     this.abgleich = new Abgleich(db, this.ablage, { sichere, nachNeuem, vorschau: erzeugeVorschau, besetzt: diktiertGerade });
@@ -76,6 +82,7 @@ export class Speicherort {
 
   /** Direkt beim Antippen aufrufen. Beim ersten Mal wählt man das Konto, danach muss es dasselbe bleiben. */
   async verbinde(): Promise<void> {
+    this.vorFenster();
     await this.anmeldung.melde();
     try {
       const konto = await this.ablage.konto();

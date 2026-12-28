@@ -71,6 +71,17 @@ export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
         </p>
       </section>
 
+      <section>
+        <h3>Untere Leiste</h3>
+        <label className="wahl">
+          <input type="checkbox" role="switch" checked={werte.kommando} onChange={(ev) => onAendern({ ...werte, kommando: ev.target.checked })} />
+          <span>
+            Knopf „Kommando“ anzeigen
+            <small>Damit steuerst du die App mit der Stimme, zum Beispiel „Zeig mir gestern“. Das Diktat geht auch ohne ihn.</small>
+          </span>
+        </label>
+      </section>
+
       {children}
 
       <section>

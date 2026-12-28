@@ -159,3 +159,29 @@ test('nur auf diesem Gerät: Warnung, kein Kontakt zu Google, später umstellbar
   await expect(feld(page)).toHaveValue('Schon da');
   expect(drive.von('tag')).toHaveLength(1);
 });
+
+test('vergessene PIN: Google-Anmeldung hebt die Sperre nach einer Stunde auf', async ({ page, context }) => {
+  await leiteUm(context, new FakeDrive());
+  await page.goto('./');
+  await verbinde(page);
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  await page.getByRole('button', { name: 'Sperre einrichten' }).click();
+  await page.getByLabel('Neue PIN', { exact: true }).fill('4711');
+  await page.getByLabel('Neue PIN wiederholen').fill('4711');
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByLabel('Ich habe den Code aufgeschrieben').check();
+  await page.getByRole('button', { name: 'Sperre einschalten' }).click();
+  await page.getByRole('button', { name: 'Jetzt sperren' }).click();
+  await page.getByRole('button', { name: 'PIN vergessen?' }).click();
+  await page.getByRole('button', { name: /mit Google anmelden/ }).click();
+  await expect(page.getByText('in 60 Minuten hier aufheben')).toBeVisible();
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('tagebuch.sperre')!);
+    localStorage.setItem('tagebuch.sperre', JSON.stringify({ ...d, zuruecksetzenAb: Date.now() - 1 }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'PIN vergessen?' }).click();
+  await page.getByRole('button', { name: 'Sperre jetzt aufheben' }).click();
+  await page.getByRole('button', { name: 'Tagebuch öffnen' }).click();
+  await expect(page.getByRole('button', { name: 'Neuer Eintrag' })).toBeVisible();
+});

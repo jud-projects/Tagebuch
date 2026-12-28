@@ -29,9 +29,15 @@ export function Kamera({ onFoto, onKameraApp, onZu }: Props) {
   const standort = useRef<Promise<Position> | undefined>(undefined);
 
   useEffect(() => {
-    const wechsel = () => setSichtbar(document.visibilityState === 'visible');
+    // Auch hinter der App-Sperre bleibt die Kamera aus.
+    const wechsel = () =>
+      setSichtbar(document.visibilityState === 'visible' && !document.documentElement.classList.contains('gesperrt'));
     document.addEventListener('visibilitychange', wechsel);
-    return () => document.removeEventListener('visibilitychange', wechsel);
+    window.addEventListener('sperrwechsel', wechsel);
+    return () => {
+      document.removeEventListener('visibilitychange', wechsel);
+      window.removeEventListener('sperrwechsel', wechsel);
+    };
   }, []);
 
   // Im Hintergrund und während der Vorschau bleibt die Kamera aus.

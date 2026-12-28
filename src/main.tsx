@@ -4,6 +4,8 @@ import { App } from './App';
 import { Autosave } from './daten/autosave';
 import { Datenbank } from './daten/datenbank';
 import { Speicherort } from './speicherort/steuerung';
+import { Huelle } from './sperre/Huelle';
+import { Sperre } from './sperre/sperre';
 import './styles.css';
 
 const wurzel = createRoot(document.getElementById('root')!);
@@ -27,13 +29,17 @@ async function start() {
     return () => void zuhoerer.delete(fn);
   };
   db.beiVereint = melde;
-  const ort = new Speicherort(db, () => autosave.sichere(), melde);
+  const sperre = new Sperre(localStorage);
+  const sichere = () => autosave.sichere();
+  const ort = new Speicherort(db, sichere, melde, () => sperre.erwarteEigenesFenster());
 
   // Bittet den Browser, die Daten bei Speicherknappheit nicht zu löschen.
   void navigator.storage?.persist?.();
   wurzel.render(
     <StrictMode>
-      <App db={db} autosave={autosave} kanal={kanal} ort={ort} beiNeuem={beiNeuem} />
+      <Huelle sperre={sperre} ort={ort} sichere={sichere}>
+        <App db={db} autosave={autosave} kanal={kanal} ort={ort} beiNeuem={beiNeuem} sperre={sperre} />
+      </Huelle>
     </StrictMode>,
   );
 }

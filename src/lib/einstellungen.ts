@@ -5,6 +5,8 @@ export interface Einstellungen {
   sprache: Sprache;
   steuerwoerter: boolean;
   satzzeichen: boolean;
+  /** Knopf für Sprachkommandos in der unteren Leiste. */
+  kommando: boolean;
 }
 
 const SCHLUESSEL = 'tagebuch.einstellungen';
@@ -22,6 +24,7 @@ export function ladeEinstellungen(): Einstellungen {
     sprache: istSprache(g.sprache) ? g.sprache : istSprache(navigator.language) ? navigator.language : 'de-DE',
     steuerwoerter: g.steuerwoerter ?? true,
     satzzeichen: g.satzzeichen ?? true,
+    kommando: g.kommando ?? true,
   };
 }
 

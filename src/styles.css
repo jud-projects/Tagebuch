@@ -72,7 +72,7 @@ main { flex: 1; padding: 0.5rem 1rem 1.5rem; display: flex; flex-direction: colu
 ::placeholder { color: var(--leise); opacity: 1; }
 
 nav {
-  position: sticky; bottom: 0; display: flex; gap: 0.6rem;
+  position: sticky; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem;
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
   background: var(--grund); border-top: 1px solid var(--linie);
 }
@@ -86,8 +86,9 @@ nav {
 @media (max-width: 480px) {
   nav { gap: 0.4rem; }
   nav { padding-left: 0.7rem; padding-right: 0.7rem; }
-  nav .knopf { flex-direction: column; gap: 0; font-size: 0.78rem; padding: 0 0.4rem; }
-  nav .haupt { padding: 0 0.2rem; white-space: normal; line-height: 1.15; }
+  nav .knopf { flex-direction: column; gap: 0.1rem; min-height: 4rem; padding: 0 0.2rem; font-size: 0.85rem; white-space: normal; line-height: 1.15; }
+  /* Mit dem vierten Knopf wird es enger. */
+  nav:has(.befehl) .knopf { font-size: 0.74rem; }
 }
 
 dialog {
@@ -212,7 +213,9 @@ mark { background: light-dark(#f6d9a8, #7a5a2a); color: inherit; border-radius: 
 /* Sehr schmale Handys */
 @media (max-width: 360px) {
   :root { font-size: 16px; }
-  nav .knopf { font-size: 0.72rem; padding: 0 0.3rem; }
+  nav .knopf { padding: 0 0.1rem; }
+  nav:has(.befehl) .knopf { font-size: 0.66rem; padding: 0; }
+  nav:has(.befehl) { gap: 0.3rem; padding-left: 0.4rem; padding-right: 0.4rem; }
 }
 
 /* Der Kommando-Knopf sieht bewusst anders aus als der gefüllte Diktat-Knopf. */
@@ -239,3 +242,25 @@ mark { background: light-dark(#f6d9a8, #7a5a2a); color: inherit; border-radius: 
 .knopf.ortsknopf { display: block; min-height: 5rem; padding: 0.9rem 1.1rem; text-align: left; white-space: normal; }
 .ortsknopf small { display: block; margin-top: 0.2rem; font-weight: 400; color: var(--text); }
 .konto { overflow-wrap: anywhere; }
+
+/* App-Sperre */
+/* Offene Dialoge setzt der Browser von sich aus wieder auf sichtbar. */
+.verdeckt body, .verdeckt dialog:not(.sperrbild), .verdeckt [popover] { visibility: hidden; }
+.sperrbild { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: var(--grund); }
+.sperrbild::backdrop { background: var(--grund); }
+.sperrbild .dialoginhalt { max-width: 24rem; min-height: 100%; margin: 0 auto; align-content: center; text-align: center; }
+.sperrbild img { width: 5rem; margin: 0 auto; border-radius: 1.2rem; }
+.sperrbild h1 { font-size: 1.6rem; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.pinfeld {
+  width: 100%; min-height: 3.5rem; padding: 0 1rem; border: 2px solid var(--linie); border-radius: 1.1rem;
+  background: var(--karte); text-align: center; font-size: 1.3rem; -webkit-text-security: disc;
+}
+.pinfeld::placeholder { font-size: 1rem; }
+.pinfeld.code { -webkit-text-security: none; text-transform: uppercase; }
+.codeanzeige { padding: 0.8rem 0; border-radius: 1rem; background: var(--sanft); text-align: center; font: 700 1.35rem ui-monospace, monospace; user-select: all; }
+.knopf.mehrzeilig { padding: 0.5rem 1rem; white-space: normal; line-height: 1.3; }
+.wahl input[role='switch'] { appearance: none; position: relative; width: 3rem; height: 1.75rem; border-radius: 1rem; background: var(--leise); transition: background 0.2s; }
+.wahl input[role='switch']::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--karte); transition: left 0.2s; }
+.wahl input[role='switch']:checked { background: var(--akzent); }
+.wahl input[role='switch']:checked::after { left: 1.45rem; }

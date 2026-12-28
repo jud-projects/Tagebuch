@@ -6,7 +6,7 @@ funktioniert auch ohne Internet.
 **Adresse der App:** https://jud-projects.github.io/Tagebuch/
 
 > Die App entsteht in Etappen. Fertig sind bisher Tagesansicht, Texteinträge, Bilder, Diktat, Suche, Sprachkommandos,
-> Sicherung und der Abgleich über Google Drive. Es fehlen noch die App-Sperre und der Ordner auf dem Computer als Speicherort.
+> Sicherung, Abgleich über Google Drive und App-Sperre. Es fehlt noch der Ordner auf dem Computer als Speicherort.
 >
 > Google Drive erscheint in der App erst, wenn die [Google-Kennung](#google-drive-einrichten) eingetragen ist. Bis dahin
 > liegen Einträge **nur auf dem jeweiligen Gerät**.
@@ -49,6 +49,23 @@ Die Sicherung ist nicht verschlüsselt. Wer die Datei hat, kann alles lesen.
 Bei jeder Änderung auf dem Zweig `main` prüft und veröffentlicht GitHub die App automatisch. Unter **Actions** steht,
 ob es geklappt hat. Wer das Repository kopiert, stellt einmalig unter **Settings → Pages → Source** den Wert
 **GitHub Actions** ein.
+
+## App-Sperre und vergessene PIN
+
+Unter **Einstellungen → App-Sperre** lässt sich eine PIN einrichten, auf Wunsch zusätzlich der Fingerabdruck. Die Sperre gilt
+nur für das jeweilige Gerät.
+
+**PIN vergessen?** Das Tagebuch ist nicht verloren. Auf dem Sperrbild **PIN vergessen?** antippen und dann:
+
+1. den **Wiederherstellungscode** eingeben, der beim Einrichten angezeigt wurde, oder
+2. **mit Google anmelden** (nur mit Google Drive) und eine Stunde warten, oder
+3. **24 Stunden warten**.
+
+Danach lässt sich die Sperre aufheben und eine neue PIN festlegen. Entsperrt in der Wartezeit jemand normal, wird das Aufheben
+abgebrochen und ein Hinweis angezeigt.
+
+Die Sperre schützt vor neugierigen Blicken auf ein entsperrtes Handy. Sie **verschlüsselt nichts**: Wer Zugang zum
+Google-Konto hat oder sich technisch auskennt, kann das Tagebuch trotzdem lesen.
 
 ## Google Drive einrichten
 

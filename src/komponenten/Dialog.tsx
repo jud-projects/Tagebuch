@@ -6,6 +6,7 @@ export function Dialog({ titel, klasse = '', onZu, children }: { titel: string; 
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
+    window.dispatchEvent(new Event('dialogoffen'));
     return () => d.close();
   }, []);
   return (

@@ -21,6 +21,8 @@ import type { Position } from './lib/kameradaten';
 import type { Kommando } from './lib/kommandos';
 import { ortsname } from './lib/orte';
 import type { Speicherort } from './speicherort/steuerung';
+import { Sperrbereich } from './sperre/Sperrbereich';
+import type { Sperre } from './sperre/sperre';
 
 type Inhalt = { tag: Tag; eintraege: Eintrag[] } | null;
 
@@ -34,11 +36,12 @@ interface Props {
   autosave: Autosave;
   kanal: BroadcastChannel;
   ort: Speicherort;
+  sperre: Sperre;
   /** Meldet, dass sich der Bestand ohne Zutun dieser Ansicht geändert hat. */
   beiNeuem: (fn: () => void) => () => void;
 }
 
-export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
+export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
   const [tag, setTag] = useState<Tag>(heute);
   const [bezug, setBezug] = useState<Tag>(heute);
   // Der Tag gehört zum Inhalt, damit nie Einträge eines anderen Tages angezeigt werden.
@@ -69,6 +72,8 @@ export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
   /** Wird ausgeführt, sobald die Einträge dieses Tages geladen sind. */
   const [vorhaben, setVorhaben] = useState<{ tag: Tag; art: Auftrag['art'] } | null>(null);
   const speicherort = useSyncExternalStore(ort.beobachte, () => ort.ort);
+  const versuch = useSyncExternalStore(sperre.beobachte, () => sperre.versuchBemerkt);
+  const bestaetigeVersuch = () => sperre.bestaetigeVersuch();
   const aktuellerTag = useRef(tag);
   aktuellerTag.current = tag;
 
@@ -325,6 +330,9 @@ export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
         <button className="knopf" data-erneuern onClick={() => setKalenderOffen(true)}>
           <IconKalender /> Kalender
         </button>
+        <button className="knopf haupt" data-erneuern onClick={legeAn} disabled={!eintraege}>
+          <IconPlus /> Neuer Eintrag
+        </button>
         <button
           className="knopf"
           data-erneuern
@@ -335,14 +343,22 @@ export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
         >
           <IconSuche /> Suche
         </button>
-        <button className="knopf befehl" onClick={() => setKommando('hoeren')}>
-          <IconBefehl /> Kommando
-        </button>
-        <button className="knopf haupt" data-erneuern onClick={legeAn} disabled={!eintraege}>
-          <IconPlus /> Neuer Eintrag
-        </button>
+        {einstellungen.kommando && (
+          <button className="knopf befehl" onClick={() => setKommando('hoeren')}>
+            <IconBefehl /> Kommando
+          </button>
+        )}
       </nav>
 
+      {versuch && (
+        <Dialog titel="Hinweis zur Sperre" onZu={bestaetigeVersuch}>
+          <h2>Jemand wollte die Sperre aufheben</h2>
+          <p>Seit du zuletzt hier warst, wurde „PIN vergessen“ benutzt. Weil du jetzt normal entsperrt hast, ist das abgebrochen.</p>
+          <button className="knopf haupt" onClick={bestaetigeVersuch}>
+            Verstanden
+          </button>
+        </Dialog>
+      )}
       {speicherort === null && ort.driveMoeglich && <Willkommen ort={ort} />}
       {kalenderOffen && (
         <Kalender
@@ -433,6 +449,7 @@ export function App({ db, autosave, kanal, ort, beiNeuem }: Props) {
           }}
           onZu={() => setEinstellungenOffen(false)}
         >
+          <Sperrbereich sperre={sperre} />
           <Ortsbereich ort={ort} />
           <Sicherungsbereich
             db={db}
