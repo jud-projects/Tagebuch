@@ -75,7 +75,7 @@ describe('Diktat', () => {
   let online: boolean;
   const neu = (o: Partial<ConstructorParameters<typeof Diktat>[0]> = {}) =>
     new Diktat({
-      erzeuge: () => new Attrappe(), sprache: 'de-AT', android: true, steuerwoerter: true, automatisch: false, amZeilenende: true, istOnline: () => online, davor: '',
+      erzeuge: () => new Attrappe(), sprache: 'de-DE', android: true, steuerwoerter: true, automatisch: false, amZeilenende: true, istOnline: () => online, davor: '',
       onText: (t) => (text = t), onPhase: (p, f) => phasen.push(f ? [p, f] : [p]), ...o,
     });
   const pause = () => { Attrappe.letzte.onend?.(); vi.advanceTimersByTime(200); };
@@ -85,7 +85,7 @@ describe('Diktat', () => {
 
   it('läuft über Sprechpausen weiter, ohne etwas zu verdoppeln', () => {
     neu().starte();
-    expect(Attrappe.letzte).toMatchObject({ lang: 'de-AT', interimResults: true, continuous: false });
+    expect(Attrappe.letzte).toMatchObject({ lang: 'de-DE', interimResults: true, continuous: false });
     Attrappe.letzte.sage('heute');
     Attrappe.letzte.sage('heute war es');
     expect(text).toBe('Heute war es');

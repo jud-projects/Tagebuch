@@ -107,16 +107,19 @@ test('verständliche Meldungen, Schreiben geht immer', async ({ page, context })
 test('Einstellungen: Sprache und Steuerwörter wirken und bleiben', async ({ page }) => {
   await mitErkennung(page);
   await page.getByRole('button', { name: 'Einstellungen' }).click();
-  await page.getByLabel('Österreich').check();
+  await expect(page.getByRole('radio', { name: 'Deutsch' })).toBeChecked();
+  await expect(page.locator('input[name=sprache]')).toHaveCount(2);
+  await page.getByLabel('Englisch').check();
+  await expect(page.getByText('„Question mark“')).toBeVisible();
   await page.getByLabel('Gesprochene Satzzeichen').uncheck();
   await expect(page.getByText('an Server von Google schicken')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Neuer Eintrag' }).click();
   await page.getByRole('button', { name: 'Diktieren' }).click();
   await expect(page.getByText('Ich höre zu …')).toBeVisible();
-  await sage(page, 'Punkt');
-  await expect(feld(page)).toHaveValue('Punkt');
-  expect(await page.evaluate(() => (window as any).sprache)).toBe('de-AT');
+  await sage(page, 'Period');
+  await expect(feld(page)).toHaveValue('Period');
+  expect(await page.evaluate(() => (window as any).sprache)).toBe('en-US');
 });
 
 test('bei langem Text bleibt die neueste Zeile sichtbar', async ({ page }) => {

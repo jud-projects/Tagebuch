@@ -39,6 +39,14 @@ nichts von Hand ändern.
 Das **Buch-Symbol** oben links zeigt alle Einträge fortlaufend, die ältesten oben. Ein Tipp auf das Datum springt zu einem anderen
 Tag, ein Tipp auf einen Eintrag öffnet ihn zum Bearbeiten. **Weiterlesen** führt danach an dieselbe Stelle zurück.
 
+## Farbe und Diktatsprache wählen
+
+Unter **Einstellungen → Farbe** stehen Beere, Blau, Türkis und Grün zur Auswahl. Die Wahl gilt sofort und nur für dieses
+Gerät. Ob die App hell oder dunkel erscheint, richtet sich weiterhin nach dem Gerät.
+
+Unter **Einstellungen → Diktat** lässt sich zwischen Deutsch und Englisch wechseln. Das gilt für das Diktat und die
+gesprochene Suche. Die App selbst und die Sprachkommandos bleiben deutsch.
+
 ## Sichern und wiederherstellen
 
 - **Sichern:** Oben rechts die Einstellungen öffnen und **Sicherung erstellen** antippen. Die ZIP-Datei landet bei den

@@ -16,7 +16,7 @@ import { Leseansicht, type Lesestelle } from './komponenten/Leseansicht';
 import { Ortsbereich, Willkommen } from './komponenten/Ortswahl';
 import { Statuszeile } from './komponenten/Statuszeile';
 import { Suche } from './komponenten/Suche';
-import { ladeEinstellungen, speichereEinstellungen } from './lib/einstellungen';
+import { ladeEinstellungen, speichereEinstellungen, zeigeFarbe } from './lib/einstellungen';
 import { datumLang, heute, relativ, verschiebe, wochentag, type Tag } from './lib/datum';
 import type { Position } from './lib/kameradaten';
 import type { Kommando } from './lib/kommandos';
@@ -409,7 +409,7 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
         <Kommandofenster
           key={kommando}
           heute={bezug}
-          sprache={einstellungen.sprache}
+          sprache="de-DE"
           nurHilfe={kommando === 'hilfe'}
           onKommando={fuehreAus}
           onZu={() => setKommando(null)}
@@ -482,6 +482,7 @@ export function App({ db, autosave, kanal, ort, beiNeuem, sperre }: Props) {
           onAendern={(neu) => {
             setEinstellungen(neu);
             speichereEinstellungen(neu);
+            zeigeFarbe(neu.farbe);
           }}
           onZu={() => setEinstellungenOffen(false)}
         >

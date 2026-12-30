@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { Autosave } from './daten/autosave';
 import { Datenbank } from './daten/datenbank';
+import { ladeEinstellungen, zeigeFarbe } from './lib/einstellungen';
 import { Speicherort } from './speicherort/steuerung';
 import { Huelle } from './sperre/Huelle';
 import { Sperre } from './sperre/sperre';
 import './styles.css';
 
+zeigeFarbe(ladeEinstellungen().farbe);
 const wurzel = createRoot(document.getElementById('root')!);
 
 async function start() {

@@ -169,10 +169,10 @@ export class Diktat {
   }
 
   private zeige(abschliessen = false): boolean {
-    const { steuerwoerter, automatisch, davor, onText } = this.o;
+    const { steuerwoerter, automatisch, sprache, davor, onText } = this.o;
     const abschnitte = [...this.fest, ...this.sitzung];
     if (!abschnitte.length) return false;
-    const { text, beenden } = baueText(davor, abschnitte, { steuerwoerter, automatisch, abschliessen });
+    const { text, beenden } = baueText(davor, abschnitte, { steuerwoerter, automatisch, englisch: sprache.startsWith('en'), abschliessen });
     onText(text);
     return beenden;
   }

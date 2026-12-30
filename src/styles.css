@@ -1,13 +1,5 @@
 :root {
   color-scheme: light dark;
-  --grund: light-dark(#f7f2ec, #211b1e);
-  --karte: light-dark(#fffdfa, #2d2529);
-  --text: light-dark(#35282c, #f1e7e2);
-  --leise: light-dark(#75626a, #bba9ae);
-  --linie: light-dark(#e6dad0, #45393e);
-  --akzent: light-dark(#7a3b52, #e5a9bb);
-  --auf-akzent: light-dark(#ffffff, #38141f);
-  --sanft: light-dark(#f0e2df, #42313a);
   --gefahr: light-dark(#a52a2a, #f2a59d);
   --auf-gefahr: light-dark(#ffffff, #3d0f0b);
   --schrift: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -15,6 +7,61 @@
   font: 18px/1.5 var(--schrift);
   background: var(--grund);
   color: var(--text);
+}
+
+/* Farbwelten. --nacht ist der Akzent auf dunklem Grund, auch für die immer dunkle Kamera.
+   --grund steht zusätzlich in lib/einstellungen.ts für die Statusleiste des Handys. */
+:root, [data-farbe='beere'] {
+  --grund: light-dark(#f7f2ec, #211b1e);
+  --karte: light-dark(#fffdfa, #2d2529);
+  --text: light-dark(#35282c, #f1e7e2);
+  --leise: light-dark(#75626a, #bba9ae);
+  --linie: light-dark(#e6dad0, #45393e);
+  --nacht: #e5a9bb;
+  --auf-nacht: #38141f;
+  --akzent: light-dark(#7a3b52, var(--nacht));
+  --auf-akzent: light-dark(#ffffff, var(--auf-nacht));
+  --sanft: light-dark(#f0e2df, #42313a);
+  --ausloeser: #c2657f;
+}
+[data-farbe='blau'] {
+  --grund: light-dark(#f1f4f9, #191d25);
+  --karte: light-dark(#fcfdff, #232934);
+  --text: light-dark(#262d3a, #e5eaf2);
+  --leise: light-dark(#5d687b, #a9b4c5);
+  --linie: light-dark(#d5dde9, #384152);
+  --nacht: #a5c3f0;
+  --auf-nacht: #0f2440;
+  --akzent: light-dark(#2b528c, var(--nacht));
+  --auf-akzent: light-dark(#ffffff, var(--auf-nacht));
+  --sanft: light-dark(#dfe8f5, #2d3a50);
+  --ausloeser: #5080c8;
+}
+[data-farbe='tuerkis'] {
+  --grund: light-dark(#eff6f5, #172020);
+  --karte: light-dark(#fbfefe, #202c2c);
+  --text: light-dark(#213130, #e1eeec);
+  --leise: light-dark(#546b6a, #a3b9b7);
+  --linie: light-dark(#cfe1df, #344645);
+  --nacht: #7fd4d2;
+  --auf-nacht: #042e2e;
+  --akzent: light-dark(#08686c, var(--nacht));
+  --auf-akzent: light-dark(#ffffff, var(--auf-nacht));
+  --sanft: light-dark(#d6ecea, #23403f);
+  --ausloeser: #22999b;
+}
+[data-farbe='gruen'] {
+  --grund: light-dark(#f4f6ed, #1c2019);
+  --karte: light-dark(#fdfefa, #272d23);
+  --text: light-dark(#2b3126, #e9eee2);
+  --leise: light-dark(#626b57, #b0baa5);
+  --linie: light-dark(#dce2d0, #3e4637);
+  --nacht: #b0d398;
+  --auf-nacht: #18300d;
+  --akzent: light-dark(#41662f, var(--nacht));
+  --auf-akzent: light-dark(#ffffff, var(--auf-nacht));
+  --sanft: light-dark(#e4ecd8, #35432c);
+  --ausloeser: #69a04e;
 }
 
 * { box-sizing: border-box; }
@@ -150,10 +197,10 @@ dialog::backdrop { background: rgb(25 15 18 / 0.55); }
 
 .kamera video { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .kamera .bildfuss { min-height: 6.5rem; }
-.ausloeser { width: 4.6rem; height: 4.6rem; border: 5px solid #f1e7e2; border-radius: 50%; background: #c2657f; box-shadow: inset 0 0 0 4px #151012; }
+.ausloeser { width: 4.6rem; height: 4.6rem; border: 5px solid #f1e7e2; border-radius: 50%; background: var(--ausloeser); box-shadow: inset 0 0 0 4px #151012; }
 .platz { width: 3rem; }
 .ortschalter { display: flex; align-items: center; gap: 0.4rem; min-height: 3rem; padding: 0 0.9rem; border: 1px solid #6b565e; border-radius: 1.5rem; background: none; font-size: 0.9rem; }
-.ortschalter[aria-pressed='true'] { background: #e5a9bb; border-color: #e5a9bb; color: #38141f; font-weight: 600; }
+.ortschalter[aria-pressed='true'] { background: var(--nacht); border-color: var(--nacht); color: var(--auf-nacht); font-weight: 600; }
 .kamerahinweis { padding: 0 1rem 0.5rem; font-size: 0.9rem; text-align: center; }
 .kamerafehler { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding: 1.5rem; text-align: center; }
 .kamerafehler .knopf { white-space: normal; line-height: 1.25; }
@@ -181,6 +228,14 @@ main:has(.diktatleiste) { padding-bottom: 12rem; }
 .einstellungen legend { padding: 0; font-size: 0.95rem; }
 .wahl { display: flex; align-items: center; gap: 0.8rem; min-height: 3rem; cursor: pointer; }
 .wahl input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--akzent); }
+.farbwahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
+.farbe { position: relative; gap: 0.6rem; padding: 0 0.8rem; border: 2px solid var(--linie); border-radius: 0.9rem; }
+.farbe:has(:checked) { border-color: var(--akzent); font-weight: 600; }
+.farbe:has(:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.farbe input { position: absolute; opacity: 0; }
+.farbe .icon { width: 1.2rem; height: 1.2rem; color: var(--auf-akzent); }
+.farbe:not(:has(:checked)) .icon { visibility: hidden; }
+.farbpunkt { display: grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--akzent); }
 .wahl small { display: block; font-size: 0.85rem; line-height: 1.4; color: var(--leise); }
 
 .ruecksprung { display: flex; justify-content: center; gap: 0.5rem; }

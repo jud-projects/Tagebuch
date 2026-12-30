@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { SPRACHEN, type Einstellungen, type Sprache } from '../lib/einstellungen';
+import { FARBEN, SPRACHEN, type Einstellungen, type Farbe, type Sprache } from '../lib/einstellungen';
 import { Dialog } from './Dialog';
-import { IconZu } from './Icons';
+import { IconHaken, IconZu } from './Icons';
 
 interface Props {
   /** Weitere Abschnitte, die Zugriff auf das Tagebuch brauchen. */
@@ -12,6 +12,7 @@ interface Props {
 }
 
 export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
+  const englisch = werte.sprache === 'en-US';
   return (
     <Dialog titel="Einstellungen" klasse="einstellungen" onZu={onZu}>
       <div className="kalenderkopf">
@@ -22,9 +23,27 @@ export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
       </div>
 
       <section>
+        <h3>Farbe</h3>
+        <fieldset>
+          <legend>Welche Farbe soll das Tagebuch haben?</legend>
+          <div className="farbwahl">
+            {(Object.keys(FARBEN) as Farbe[]).map((f) => (
+              <label key={f} className="wahl farbe">
+                <input type="radio" name="farbe" checked={werte.farbe === f} onChange={() => onAendern({ ...werte, farbe: f })} />
+                <span className="farbpunkt" data-farbe={f}>
+                  <IconHaken />
+                </span>
+                {FARBEN[f].name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+
+      <section>
         <h3>Diktat</h3>
         <fieldset>
-          <legend>Welches Deutsch sprichst du?</legend>
+          <legend>In welcher Sprache diktierst du?</legend>
           {(Object.keys(SPRACHEN) as Sprache[]).map((s) => (
             <label key={s} className="wahl">
               <input type="radio" name="sprache" checked={werte.sprache === s} onChange={() => onAendern({ ...werte, sprache: s })} />
@@ -41,8 +60,8 @@ export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
           <span>
             Satzzeichen automatisch setzen
             <small>
-              Nach einer Sprechpause kommt ein Punkt oder Fragezeichen, dazu einfache Kommas. Das stimmt nicht immer und lässt
-              sich danach ausbessern.
+              Nach einer Sprechpause kommt ein Punkt oder Fragezeichen, dazu {englisch ? 'wenige' : 'einfache'} Kommas. Das
+              stimmt nicht immer und lässt sich danach ausbessern.
             </small>
           </span>
         </label>
@@ -55,8 +74,10 @@ export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
           <span>
             Gesprochene Satzzeichen
             <small>
-              „Punkt“, „Komma“, „Fragezeichen“, „Neue Zeile“, „Neuer Absatz“ und „Diktat beenden“ werden ausgeführt statt
-              aufgeschrieben.
+              {englisch
+                ? '„Period“, „Comma“, „Question mark“, „New line“, „New paragraph“ und „Stop dictation“'
+                : '„Punkt“, „Komma“, „Fragezeichen“, „Neue Zeile“, „Neuer Absatz“ und „Diktat beenden“'}{' '}
+              werden ausgeführt statt aufgeschrieben.
             </small>
           </span>
         </label>
@@ -77,7 +98,7 @@ export function Einstellungsseite({ werte, children, onAendern, onZu }: Props) {
           <input type="checkbox" role="switch" checked={werte.kommando} onChange={(ev) => onAendern({ ...werte, kommando: ev.target.checked })} />
           <span>
             Knopf „Kommando“ anzeigen
-            <small>Damit steuerst du die App mit der Stimme, zum Beispiel „Zeig mir gestern“. Das Diktat geht auch ohne ihn.</small>
+            <small>Damit steuerst du die App mit der Stimme, zum Beispiel „Zeig mir gestern“, immer auf Deutsch. Das Diktat geht auch ohne ihn.</small>
           </span>
         </label>
       </section>

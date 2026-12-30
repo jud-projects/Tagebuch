@@ -10,6 +10,8 @@ export interface Abschnitt {
 interface Regeln {
   steuerwoerter: boolean;
   automatisch: boolean;
+  /** Englisches Diktat, sonst gelten die deutschen Regeln. */
+  englisch?: boolean;
   /** Das Diktat ist zu Ende, und dahinter folgt kein Text in derselben Zeile. */
   abschliessen?: boolean;
 }
@@ -42,9 +44,21 @@ const JA_NEIN = new RegExp(
     '|(soll|sollte|kann|könnte|darf|muss) (ich|wir|man|er|sie|es)|ist das|gibt es)\\b',
 );
 
+// Englisch: Kommas nur vor "but" nach einer Pause, die deutschen Kommaregeln wären dort falsch.
+const EN_SETZT_FORT = menge('and or but because although though which than');
+const EN_UNFERTIG = menge(`and or but because although if when while than the a an my your our their its
+  to of from with without into very really i we he she they um uh`);
+const EN_FRAGE = new RegExp(
+  '^((do|does|did|is|are|was|were|am|have|has|can|could|will|would|shall|should|dont|doesnt|didnt|isnt|arent|wasnt|cant|wont)' +
+    ' (i|you|he|she|it|we|they|there|this|that|the|my|your|our|his|her|their)' +
+    '|(what|who|where|when|why|how) (do|does|did|is|are|was|were|am|have|has|can|could|will|would|shall|should)' +
+    '|(whats|whos|wheres|whens|whys|hows) \\S+|how (much|many|long|old|far|often))\\b',
+);
+
 const woerter = (s: string) => s.toLowerCase().split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
 
-function istFrage(satz: string): boolean {
+function istFrage(satz: string, englisch: boolean): boolean {
+  if (englisch) return EN_FRAGE.test(woerter(satz).join(' ').replace(/^(and|but|or|so|well) /, ''));
   let roh = satz.trim().split(/\s+/);
   if (/^(und|aber|oder|also|na)$/i.test(roh[0])) roh = roh.slice(1);
   const [a, b] = woerter(roh.slice(0, 2).join(' '));
@@ -55,13 +69,13 @@ function istFrage(satz: string): boolean {
 }
 
 /** Setzt Punkt oder Fragezeichen, wenn das neu Gesprochene wie ein fertiger Satz aussieht. */
-function schliesseSatz(text: string, beginnNeu: number): string {
+function schliesseSatz(text: string, beginnNeu: number, englisch: boolean): string {
   const neu = text.slice(beginnNeu);
   if (!/[\p{L}\p{N})“«]$/u.test(neu)) return text;
   const satz = neu.slice(neu.search(/[^.?!\n]*$/)).trim();
   const w = woerter(satz);
-  if (w.length < 3 || UNFERTIG.has(w.at(-1)!)) return text;
-  return text + (istFrage(satz) ? '?' : '.');
+  if (w.length < 3 || (englisch ? EN_UNFERTIG : UNFERTIG).has(w.at(-1)!)) return text;
+  return text + (istFrage(satz, englisch) ? '?' : '.');
 }
 
 function setzeKommas(text: string): string {
@@ -72,25 +86,26 @@ function setzeKommas(text: string): string {
 
 /** Baut den Text immer vollständig aus dem Gesprochenen auf. Text vor dem Diktat bleibt unverändert. */
 export function baueText(davor: string, abschnitte: Abschnitt[], regeln: Regeln): { text: string; beenden: boolean } {
+  const englisch = regeln.englisch ?? false;
   let text = davor;
   let beenden = false;
   for (const { roh, pause } of abschnitte) {
-    const stueck = regeln.steuerwoerter ? wandleSteuerwoerter(roh) : { text: roh, beenden: false };
+    const stueck = regeln.steuerwoerter ? wandleSteuerwoerter(roh, englisch) : { text: roh, beenden: false };
     beenden = stueck.beenden;
     if (!stueck.text) continue;
     if (!regeln.automatisch) {
       text = fuegeAn(text, stueck.text);
       continue;
     }
-    const neu = setzeKommas(stueck.text);
+    const neu = englisch ? stueck.text : setzeKommas(stueck.text);
     // Ausdrücklich gesprochene Zeichen haben Vorrang.
     if (pause && text.length > davor.length && !/^[\n.,?!]/.test(neu)) {
       const [erstes] = woerter(neu);
-      if (!SETZT_FORT.has(erstes)) text = schliesseSatz(text, davor.length);
-      else if (KOMMA_NACH_PAUSE.test(erstes) && /[\p{L}\p{N}]$/u.test(text) && !KEIN_KOMMA_NACH.has(woerter(text.slice(-30)).at(-1)!)) text += ',';
+      if (!(englisch ? EN_SETZT_FORT : SETZT_FORT).has(erstes)) text = schliesseSatz(text, davor.length, englisch);
+      else if ((englisch ? erstes === 'but' : KOMMA_NACH_PAUSE.test(erstes)) && /[\p{L}\p{N}]$/u.test(text) && !KEIN_KOMMA_NACH.has(woerter(text.slice(-30)).at(-1)!)) text += ',';
     }
     text = fuegeAn(text, neu);
   }
-  if (regeln.automatisch && regeln.abschliessen) text = schliesseSatz(text, davor.length);
+  if (regeln.automatisch && regeln.abschliessen) text = schliesseSatz(text, davor.length, englisch);
   return { text, beenden };
 }
